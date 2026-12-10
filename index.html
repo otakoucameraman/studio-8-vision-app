@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Studio 8">
 <meta name="theme-color" content="#141414">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Studio 8</title>
 <style>
 :root{
@@ -380,6 +383,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
     <button id="bCopy" title="Copie tous les réglages de cette photo (Cmd/Ctrl + Maj + C)">⧉ Copier</button>
     <button id="bPaste" title="Colle les réglages copiés sur cette photo — et sur les photos cochées dans la bibliothèque (Cmd/Ctrl + Maj + V)" disabled>⧉ Coller</button>
     <button id="bInstall" class="pri" hidden></button>
+    <button id="bUpd" class="pri" hidden title="Une version plus récente de Studio 8 est disponible : vos réglages sont enregistrés, puis la page se recharge.">⟳ Mettre à jour</button>
   </div>
   <div class="sp"></div>
   <div class="grp">
@@ -404,6 +408,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       </div>
       <p><span class="hmP">Photos JPEG, PNG ou TIFF 8 / 16 bits, et vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers dans chaque case.</span><span class="hmV">Vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers ici.</span></p>
       <p class="priv">Tout le traitement est local : vos images ne quittent jamais cet appareil. L'exposition de vos photos est conservée.</p>
+      <p class="priv" id="a2hs" hidden>Pour l'ouvrir comme une application, en plein écran : touchez le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ».</p>
     </div></div>
     <div id="brushBar" hidden><b id="brN"></b><button id="brE" class="on" title="Peindre pour enlever l'effet">Gommer</button><button id="brR" title="Peindre pour remettre l'effet">Remettre</button>
       <label>Taille <input type="range" id="brS" min=".01" max=".3" step=".005" value=".06"></label><label>Force <input type="range" id="brF" min=".1" max="1" step=".05" value="1"></label>
@@ -504,7 +509,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 0 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 36 (10 décembre 2026)</p>
+  <p id="ver" style="margin:10px 0 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 37 (10 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3124,6 +3129,22 @@ async function deskInit(){
     if(open||state==='available'){b.hidden=false;b.textContent=open?'Ouvrir l\'application':'Installer sur cet ordinateur';b.onclick=()=>d.install[open?'open':'request']().then(offer,e=>toast(String(e&&e.message||e)));}else b.hidden=true;};
   if(d&&d.install){try{offer(await d.install.state());}catch(e){}}
 }
+/* Lien direct (page ouverte dans le navigateur, hors de Claude et hors de l'application Mac) : usage hors connexion, installation comme une application, annonce des nouvelles versions */
+function webInit(){let alone=false;try{alone=self===top;}catch(e){}
+  if(!alone||!(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))return;
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){} // demande au navigateur de ne pas vider seul la bibliothèque et les réglages
+  const build=+((($('#ver').textContent||'').match(/version (\d+)/)||[])[1]||0),bu=$('#bUpd');let last=0,found=false;
+  const chk=async()=>{if(found||document.hidden||!build||Date.now()-last<3e5)return;last=Date.now();
+    try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!(j&&+j.n>build))return;
+      found=true;bu.hidden=false;bu.onclick=()=>{if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine pour mettre à jour.');return;}try{saveCur();if(MT.on)mtSave();keepNow();}catch(e){}setTimeout(()=>location.replace(location.pathname+'?v='+(+j.n)),350);};
+      toast('Une nouvelle version de Studio 8 est disponible : touchez « ⟳ Mettre à jour », en haut.',true);}catch(e){}};
+  document.addEventListener('visibilitychange',chk);setTimeout(chk,4000);
+  const bi=$('#bInstall');let dp=null; // Chrome, Edge, Android : le navigateur propose l'installation
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;bi.hidden=false;bi.textContent='Installer l\'application';bi.onclick=()=>{const q=dp;dp=null;bi.hidden=true;if(q)try{q.prompt();}catch(x){}};});
+  window.addEventListener('appinstalled',()=>{dp=null;bi.hidden=true;});
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+  if(ios&&!app)$('#a2hs').hidden=false;}
 /* Dossier racine : donné une fois, il permet de retrouver seul le dossier d'origine de chaque photo (par son lien de fichier, sinon par nom + taille) */
 let rootH=null;const hasFS='showDirectoryPicker' in window;
 function rootUI(){const b=$('#cRoot');if(b)b.textContent=rootH?'Dossier racine : '+rootH.name:'Dossier racine…';}
@@ -3661,7 +3682,7 @@ function main(){
   if(!ok){$('#drop .box').innerHTML='<h1>WebGL2 indisponible</h1><p>Cette application a besoin d\'un navigateur récent avec accélération graphique (WebGL2). Activez l\'accélération matérielle ou essayez un autre navigateur.</p>';for(const b of ['#bOpen'])$(b).disabled=true;return;}
   $('#glInfo').textContent=GLX.float?'(flottant 16 bits)':'(repli 8 bits : rendu flottant indisponible sur ce GPU)';
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Le contexte graphique a été perdu (mémoire GPU ?). Rechargez la page.');});
-  bindView();renderCat();deskInit().then(restoreCat,restoreCat);
+  bindView();renderCat();deskInit().then(restoreCat,restoreCat);webInit();
   window.__lab={get state(){return state;},set state(s){state=sanitize(s);syncUI();changed();},get cur(){return cur;},GLX,setImage,decodeFile,renderFull,resolve,prepare,draw,medianOf,lockGamma,rt,changed,frame,view,
     nodeStates,chainRun,MT,sanitize,mtSeek,mtGlobal,mtTotal,applyLook,get nodes(){return {nodeSel,nodeAdd,nodeDel,nodeMove,nodeToggle,modToNode};},
     pixels(w,h,over){const L=nodeStates(state),S=chainRun(cur,cur.pv,L,true,true),r=mkRT(w,h,true);draw(cur.pv,S,r,null,Object.assign({uA:[1/w,1/h],uB:[0,0],uLockG:cur.nfit[L.length-1].g,uGrainRes:Math.max(w,h),uOutMode:1},over));dirty=true;
