@@ -2381,15 +2381,51 @@ async function hqPlan(W,H,fps){ // encodeur disponible pour cette taille : H.264
 async function hqAudioCfg(){if(!window.AudioEncoder||!window.AudioData)return null;
   for(const c of [{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:192000},{codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:160000}])try{if((await AudioEncoder.isConfigSupported(c)).supported)return c;}catch(e){}
   return null;}
-function hqAudioOf(it){ // son d'une vidéo, décodé en 48 kHz ; null = pas de son ; 'big' = fichier trop lourd pour être décodé d'un bloc
+async function hqAudioMp4(it){ // MP4 / MOV : on ne lit sur le disque que la piste son, rangée dans un petit MP4 (quelques Mo, même pour une vidéo de plusieurs Go). Renvoie ce petit fichier, 'none' (pas de piste son) ou null (autre format)
+  let size,rd;
+  if(DESK&&it.path&&!it.file){size=(await DESK.fs.stat(it.path)).size;const u=(await vidUrlOf(it)).url,get=(o,n)=>fetch(u,{headers:{Range:'bytes='+o+'-'+(o+n-1)}});
+    {const q=(await get(0,8)).body.getReader();let n=0;for(;;){const x=await q.read();if(x.done)break;n+=x.value.length;if(n>8){try{q.cancel();}catch(e){}return null;}}if(n!==8)return null;} // la lecture par tranches doit être respectée, sinon on ne s'y risque pas
+    rd=async(o,n)=>{const b=new Uint8Array(await (await get(o,n)).arrayBuffer());if(b.length!==n)throw new Error('tranche incomplète');return b;};}
+  else{const f=await fileOf(it);size=f.size;rd=async(o,n)=>{const b=new Uint8Array(await f.slice(o,o+n).arrayBuffer());if(b.length!==n)throw new Error('tranche incomplète');return b;};}
+  const S4=(b,p)=>String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]),U4=(b,p)=>((b[p]<<24)|(b[p+1]<<16)|(b[p+2]<<8)|b[p+3])>>>0,U8=(b,p)=>U4(b,p)*4294967296+U4(b,p+4);
+  let o=0,moov=null,ftyp=null;const mdats=[];
+  for(let i=0;i<48&&o+8<=size;i++){const h=await rd(o,Math.min(16,size-o)),ty=S4(h,4);let sz=U4(h,0),hd=8;
+    if(sz===1){if(h.length<16)break;sz=U8(h,8);hd=16;}else if(sz===0)sz=size-o;
+    if(sz<hd||o+sz>size)break;if(ty==='moof')return null; // fichier « fragmenté » : pas géré ici
+    if(ty==='moov'){if(sz>96e6)return null;moov=await rd(o,sz);}else if(ty==='mdat')mdats.push([o+hd,o+sz]);else if(ty==='ftyp'&&sz<=4096)ftyp=await rd(o,sz);
+    o+=sz;}
+  if(!moov)return null;
+  const kids=(a,b)=>{const r=[];let p=a;while(p+8<=b){let sz=U4(moov,p),hd=8;if(sz===1){if(p+16>b)break;sz=U8(moov,p+8);hd=16;}else if(sz===0)sz=b-p;if(sz<hd||p+sz>b)break;r.push({ty:S4(moov,p+4),p,a:p+hd,b:p+sz});p+=sz;}return r;},one=(x,ty)=>x&&kids(x.a,x.b).find(k=>k.ty===ty);
+  const top=kids(U4(moov,0)===1?16:8,moov.length),all=[];let au=null;
+  for(const t of top)if(t.ty==='trak'){const md=one(t,'mdia'),hd=one(md,'hdlr'),sb=one(one(md,'minf'),'stbl'),co=one(sb,'stco'),c=co||one(sb,'co64');
+    const n=c?Math.min(U4(moov,c.a+4),Math.floor((c.b-c.a-8)/(co?4:8))):0,offs=new Array(n);for(let i=0;i<n;i++){offs[i]=co?U4(moov,c.a+8+i*4):U8(moov,c.a+8+i*8);all.push(offs[i]);}
+    if(!au&&n&&hd&&S4(moov,hd.a+8)==='soun')au={t,c,wide:!co,offs};}
+  if(!au)return 'none';
+  all.sort((x,y)=>x-y); // un bloc de son s'arrête où commence le bloc suivant (toutes pistes confondues), ou à la fin de la zone de données
+  const end=o=>{let lo=0,hi=all.length;while(lo<hi){const m=(lo+hi)>>1;if(all[m]>o)hi=m;else lo=m+1;}const md=mdats.find(m=>o>=m[0]&&o<m[1]);return Math.min(lo<all.length?all[lo]:Infinity,md?md[1]:size);};
+  const n=au.offs.length,len=new Array(n);let tot=0;for(let i=0;i<n;i++){len[i]=end(au.offs[i])-au.offs[i];if(!(len[i]>0))return null;tot+=len[i];}
+  if(tot>9e8)return null;
+  const head=ftyp||new Uint8Array([0,0,0,20,102,116,121,112,113,116,32,32,0,0,2,0,113,116,32,32]),base=head.length+moov.length+8,out=new Uint8Array(base+tot),mv=moov.slice();
+  const W4=(b,p,v)=>{b[p]=v>>>24;b[p+1]=(v>>>16)&255;b[p+2]=(v>>>8)&255;b[p+3]=v&255;};
+  for(const t of top)if(t.ty==='trak'&&t!==au.t)mv.set([102,114,101,101],t.p+4); // les autres pistes (image, timecode…) sont neutralisées
+  let pos=base;for(let i=0;i<n;i++){if(au.wide){W4(mv,au.c.a+8+i*8,0);W4(mv,au.c.a+12+i*8,pos);}else W4(mv,au.c.a+8+i*4,pos);pos+=len[i];} // nouvelles adresses des blocs de son
+  out.set(head,0);out.set(mv,head.length);W4(out,head.length+mv.length,tot+8);out.set([109,100,97,116],head.length+mv.length+4);
+  pos=base;for(let i=0;i<n;){let k=i,L=len[i];while(k+1<n&&au.offs[k]+len[k]===au.offs[k+1]&&L+len[k+1]<=(16<<20)){k++;L+=len[k];} // blocs qui se suivent sur le disque : une seule lecture
+    out.set(await rd(au.offs[i],L),pos);pos+=L;i=k+1;}
+  return out.buffer;}
+function hqAudioOf(it){ // son d'une vidéo, décodé en 48 kHz ; null = pas de son ; 'big' = fichier trop lourd pour être décodé d'un bloc ; 'err' = son présent mais illisible
   if(!it)return Promise.resolve(null);if(AUC.has(it.id))return AUC.get(it.id);
-  const p=(async()=>{try{const had=!!it.file;
+  const dec=buf=>{const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new OC(2,48000,48000);return new Promise((res,rej)=>{const r=ac.decodeAudioData(buf,res,rej);if(r&&r.catch)r.catch(rej);});};
+  const p=(async()=>{let ext=null;
+    try{ext=await hqAudioMp4(it);}catch(e){console.warn('son : lecture ciblée impossible',e);}
+    if(ext==='none')return null;
+    if(ext)try{return await dec(ext);}catch(e){console.warn('son : piste extraite non décodée',e);}
+    try{const had=!!it.file; // autre format, ou extraction refusée : le fichier entier, s'il n'est pas trop lourd
       if(!had&&it.path&&DESK){const st=await DESK.fs.stat(it.path);if(st.size>1.4e9)return 'big';}
       const f=await fileOf(it);if(f.size>1.4e9)return 'big';
       const buf=await f.arrayBuffer();if(!had&&it.path&&DESK)it.file=null;
-      const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new OC(2,48000,48000);
-      return await new Promise((res,rej)=>{const r=ac.decodeAudioData(buf,res,rej);if(r&&r.catch)r.catch(rej);});
-    }catch(e){return null;}})();
+      return await dec(buf);
+    }catch(e){return ext?'err':null;}})();
   AUC.set(it.id,p);return p;}
 async function hqSeek(v,t,fps){ // se place sur l'image qui couvre l'instant t, et attend qu'elle soit réellement affichée
   for(let k=0;k<3;k++){let md=null;
@@ -2412,10 +2448,10 @@ async function exportVideoHQ(sink){
     for(const g of segs)g.n=Math.max(1,Math.round((g.b-g.a)*fps));
     const N=segs.reduce((a,g)=>a+g.n,0),total=N/fps,gop=Math.max(1,Math.round(fps));
     // son : décodé d'avance, puis ré-encodé au fil des images
-    const BIG=' Le son n\'a pas été repris : fichier trop volumineux pour cette méthode (« Temps réel » le garde).';
+    const BIG=' Le son n\'a pas été repris : fichier trop volumineux pour cette méthode (« Temps réel » le garde).',ERR=' Le son n\'a pas pu être lu dans le fichier d\'origine (« Temps réel » le garde).';
     const acfg=await hqAudioCfg();let audio=false;
     if(!acfg)note=' Sans le son : cet appareil ne sait pas l\'encoder avec cette méthode (« Temps réel » le garde).';
-    else if(seq)audio=true;else{const ab=await hqAudioOf(segs[0].it);if(ab==='big')note=BIG;else audio=!!ab;}
+    else if(seq)audio=true;else{const ab=await hqAudioOf(segs[0].it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else audio=!!ab;}
     // fichier : morceaux dans l'ordre ; les en-têtes écrits à la fin remplacent une tranche du début
     const parts=[];let fend=0;
     const put=(data,pos)=>{const b=new Blob([data]),e=pos+data.byteLength;
@@ -2446,7 +2482,7 @@ async function exportVideoHQ(sink){
       if(seq&&k>0){await mtLoad(k,null,false,true);REC.c=cur;}
       const v=cur.video;v.pause();v.loop=false;REC.fit=seq;
       {const z=Math.min(EW/v.videoWidth,EH/v.videoHeight,1);vidSize(cur,Math.max(2,Math.round(v.videoWidth*z/2)*2),Math.max(2,Math.round(v.videoHeight*z/2)*2));} // le clip est calculé à la taille du fichier
-      g.ab=null;if(audio){const ab=await hqAudioOf(g.it);if(ab==='big')note=BIG;else g.ab=ab;}
+      g.ab=null;if(audio){const ab=await hqAudioOf(g.it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else g.ab=ab;}
       for(let n=0;n<g.n&&!REC.cancel;n++,gi++){
         await hqSeek(v,Math.min(g.a+(n+.5)/fps,(v.duration||1e9)-.001),fps);if(REC.cancel)break;
         vidDecode();cur.vNew=true;frame();if(REC.err)throw REC.err;
@@ -2460,7 +2496,7 @@ async function exportVideoHQ(sink){
         while(venc.encodeQueueSize>3&&!REC.cancel&&!err)await new Promise(r=>{const to=setTimeout(r,250);venc.addEventListener('dequeue',()=>{clearTimeout(to);r();},{once:true});});
         if(gi%2===0){const left=(performance.now()-t0)/1000/(gi+1)*(N-gi-1);msg.textContent='Export image par image : '+Math.round(100*(gi+1)/N)+' %'+(gi>6?' — reste environ '+(left>90?Math.round(left/60)+' min':Math.max(1,Math.round(left))+' s'):'')+' — gardez l\'application à l\'écran';}
       }
-      feed(g,g0,g0+g.n/fps);g0+=g.n/fps;
+      feed(g,g0,g0+g.n/fps);g0+=g.n/fps;g.ab=null;if(g.it&&!segs.slice(k+1).some(x=>x.it===g.it))AUC.delete(g.it.id); // son de ce fichier libéré dès qu'il ne sert plus
     }
     if(!REC.cancel){msg.textContent='Finalisation du fichier…';await venc.flush();if(aenc)await aenc.flush();if(err)throw err;muxer.finalize();
       blob=new Blob(parts.map(p=>p.b),{type:'video/mp4'});ok=true;info=EW+'×'+EH+' px, '+String(fps).replace('.',',')+' images/s'+(plan.mux==='vp9'?', codec VP9 (lisible dans Chrome et VLC ; H.264 indisponible sur cet appareil)':'');}
