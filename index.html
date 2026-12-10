@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Studio 8</title>
+<script>try{if(self===top)document.documentElement.classList.add('solo');}catch(e){}</script>
 <style>
 :root{
   --bg:#141414;--bg2:#1b1b1c;--bg3:#232325;--line:#313134;--line2:#3d3d41;
@@ -100,7 +101,15 @@ body.big #bigX{display:block}body.big #flag{right:58px}
   #tools{display:flex;flex:1 1 100%!important;min-width:0;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:22px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
   #tools::-webkit-scrollbar{display:none}
   .mtb{padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}}
-@media (display-mode:standalone){#bar{padding-top:max(6px,env(safe-area-inset-top))}}
+html.solo #bar{padding-top:max(var(--bt,8px),env(safe-area-inset-top))!important}html.solo body.big{padding-top:env(safe-area-inset-top)}
+html,body{overscroll-behavior:none}
+html.solo body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (max-width:699px),(max-height:499px){html.solo body{padding-bottom:0}}
+#pSave{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;z-index:7;display:flex;width:max-content;max-width:calc(100% - 16px);border-radius:22px;box-shadow:0 3px 14px rgba(0,0,0,.65)}
+#vbar:not([hidden])+#pSave{bottom:96px}body.mt #vbar+#pSave{bottom:44px}
+#pSave[hidden]{display:none}
+#pSave button{padding:10px 16px;font-size:14px;border-radius:22px 0 0 22px;white-space:normal;text-align:center}
+#pSave button+button{border-radius:0 22px 22px 0;padding:10px 13px;background:#262628;border-color:var(--line2);color:var(--tx)}
 #main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 356px}
 #viewer{position:relative;background:var(--view);min-width:0;min-height:0;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -136,7 +145,7 @@ body.big #bigX{display:block}body.big #flag{right:58px}
 #busy .t{font-size:14px;margin-bottom:10px}
 #busy progress{width:260px;max-width:100%;accent-color:var(--acc)}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2b1f1c;border:1px solid var(--bad);color:#f3d6cf;padding:8px 14px;border-radius:6px;
-  max-width:min(560px,calc(100% - 24px));display:none;z-index:6;font-size:12.5px}
+  max-width:min(560px,calc(100% - 24px));display:none;z-index:6;font-size:12.5px;pointer-events:none}
 #ctx{position:fixed;z-index:50;min-width:230px;max-width:min(420px,calc(100vw - 12px));max-height:calc(100dvh - 16px);overflow:auto;background:#1c1c1e;border:1px solid #3a3a3d;border-radius:8px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.55);display:none}
 #ctx button{display:block;width:100%;text-align:left;background:none;border:0;color:#e8e6e1;padding:7px 10px;border-radius:5px;font:inherit;cursor:pointer}
 #ctx button:hover{background:#333}
@@ -308,7 +317,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   #grip{display:flex;justify-content:center;align-items:center;height:18px;flex:none;touch-action:none;cursor:ns-resize}
   #grip::before{content:"";width:54px;height:4px;border-radius:2px;background:var(--line2)}
   #panel .top{padding-top:0}
-  #bar{padding:6px 10px}
+  #bar{padding:6px 10px;--bt:6px}
 }
 /* Téléphone : image en haut, montage, médias sur une ligne, réglages en dessous */
 @media (max-width:699px),(max-height:499px){
@@ -324,7 +333,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   #bar .grp{flex-wrap:nowrap}
   .sbar .at,.sbar .lnk,#binH,body.mt #binH{display:none}
   #brand{width:auto;margin:0;font-size:11px}
-  #bar{padding:5px 8px}
+  #bar{padding:5px 8px;--bt:5px}
   #strip{display:flex;align-items:center;min-width:0}
   .sbar{flex:none;max-width:62%;padding:4px 4px 4px 8px;gap:4px}
   .lh,.sbar .sm,#cDir{display:none}
@@ -338,6 +347,8 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   .th .plus{width:16px;height:16px;font-size:11px;top:2px;right:2px}.th .used{display:none}.th.bin .cap{display:none}
   #hud{display:none}
   #vbar{bottom:8px;padding:4px 8px}#vSeek{width:38vw}
+  #pSave{bottom:12px}#vbar:not([hidden])+#pSave{bottom:56px}body.mt #vbar+#pSave{bottom:12px}
+  #bUpd,#bInstall{order:-1}
   #grip{display:flex;justify-content:center;align-items:center;height:18px;flex:none;touch-action:none;cursor:ns-resize}
   #grip::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line2)}
   #panel .top{padding-top:0}
@@ -346,12 +357,12 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   #mt{padding:4px 6px 5px}#mTrack{height:54px}#mHint{display:none}
   .mtb{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
   #tiles{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;padding:8px 8px 4px}
-  #nodes{padding:6px 8px}
+  #nodes{padding:6px 8px}body.mt #nodes{position:static}
 }
 /* Téléphone couché : image à gauche, réglages à droite */
 @media (max-height:499px) and (min-width:560px){
   #main,body.mt #main{grid-template-columns:minmax(0,1fr) min(46%,340px);grid-template-rows:minmax(0,1fr)}
-  #panel{border-top:0;border-left:1px solid var(--line)}#grip{display:none}
+  #panel{border-top:0;border-left:1px solid var(--line)}#grip{display:none}body.mt #nodes{position:sticky}html.solo #left{padding-bottom:env(safe-area-inset-bottom)}
   body.mt #strip{display:none}body.mt #mTrack{height:40px}body.mt #mRuler{height:24px}body.mt #mRuler span{padding-top:5px}
 }
 /* Écrans tactiles : des cibles assez grandes pour le doigt */
@@ -417,6 +428,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
     <div id="curtain"><span class="tg b">Avant</span><span class="tg a">Après</span><div class="ln"></div><div class="hd" title="Glisser">⇆</div></div>
     <div id="flag">Original</div><div id="shut"></div><button id="bigX" title="Quitter le grand écran (F ou Échap)">✕</button>
     <div id="vbar" hidden><button id="vPlay" title="Lecture / pause">▶</button><input type="range" id="vSeek" min="0" max="1" step="0.0005" value="0" aria-label="Position dans la vidéo"><span id="vTime">0:00</span><button id="vMute" title="Son">🔇</button><span id="vMsg"></span><button id="vStop" hidden>Arrêter</button><button id="vSave" class="pri" hidden>Enregistrer la vidéo</button></div>
+    <div id="pSave" hidden><button class="pri"></button><button title="Ne pas enregistrer" aria-label="Ne pas enregistrer">✕</button></div>
     <div id="hud"></div>
     <div id="toast" role="status"></div><div id="ctx" role="menu"></div>
     <div id="busy"><div class="b"><div class="t" id="busyT">Traitement…</div><progress id="busyP" max="1" value="0"></progress></div></div>
@@ -509,7 +521,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 0 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 37 (10 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 37 (10 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -1932,10 +1944,39 @@ async function renderFull(img,st,lockG,fmt,quality,onProg){
   if(!blob)throw new Error('L\'encodage JPEG a échoué (image trop grande ?). Utilisez le TIFF.');
   return new Blob([jpegPatch(await blob.arrayBuffer(),img)],{type:'image/jpeg'});
 }
-async function download(blob,name){
-  let d=null;try{if(window.claude&&window.claude.use)d=await window.claude.use('downloads');}catch(e){}
+const claudeDl=async()=>{try{if(window.claude&&window.claude.use)return await window.claude.use('downloads');}catch(e){}return null;};
+function saveLink(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+/* iPhone et iPad, page ouverte hors de Claude : un fichier exporté passe par la feuille de partage du système — « Enregistrer l'image » le met dans Photos,
+   « Enregistrer dans Fichiers » dans un dossier. Le bouton reste affiché, en bas de l'image, tant que ce n'est pas fait ; si le partage est impossible, l'enregistrement classique prend le relais. */
+const SH={files:[],waits:[],more:'',live:false,tap:false,t0:0,fast:0};let SHP=null;try{SHP=new File([new Uint8Array(4)],'a.jpg',{type:'image/jpeg'});}catch(e){}
+function shareCan(fs){try{return !DESK&&IOS&&!!navigator.share&&!!navigator.canShare&&!!fs[0]&&navigator.canShare({files:fs});}catch(e){return false;}}
+const shareBusy=()=>SH.live&&performance.now()-SH.t0<8000; // un partage est en préparation : un second appui ne le relance pas
+async function shareTry(files,tap){ // → 'ok', 'wait' (feuille refermée, ou déjà ouverte : le bouton attend) ou 'fail' (partage impossible : enregistrement classique)
+  SH.live=true;SH.tap=!!tap;const t0=SH.t0=performance.now();
+  try{await navigator.share({files});SH.fast=0;return 'ok';}
+  catch(e){const k=e&&e.name,quick=performance.now()-t0<700;
+    if(k==='InvalidStateError'||(k==='NotAllowedError'&&!tap))return 'wait'; // une feuille est déjà ouverte, ou pas d'appui récent
+    if(k!=='AbortError'||/read|file|fich/i.test(String((e&&e.message)||'')))return 'fail'; // Safari signale aussi par « AbortError » un fichier qu'il n'a pas pu lire
+    if(!quick){SH.fast=0;return 'wait';}
+    if(++SH.fast<2)return 'wait';SH.fast=0;return 'fail';} // refermée deux fois de suite en moins d'une seconde : la feuille ne s'ouvre pas
+  finally{if(SH.t0===t0)SH.live=false;}}
+function shareShow(){const box=$('#pSave'),b=box.firstElementChild,L=SH.files,n=L.length;if(!n){box.hidden=true;return;}
+  const ph=L.every(f=>/^image\//.test(f.type)),vd=L.every(f=>/^video\//.test(f.type));
+  b.textContent=SH.live&&SH.tap?'Préparation…':'⬇ Enregistrer '+(n>1?'les '+n+(ph?' photos':vd?' vidéos':' fichiers'):ph?'la photo':vd?'la vidéo':'le fichier')+SH.more;
+  b.onclick=()=>shareGo(true);box.lastElementChild.onclick=()=>shareEnd(SH.files.slice());box.hidden=false;}
+function shareEnd(L){SH.files=SH.files.filter(f=>!L.includes(f)); // fichiers enregistrés, abandonnés, ou repris par l'enregistrement classique
+  if(!SH.files.length){SH.more='';for(const r of SH.waits.splice(0))r();}shareShow();}
+async function shareGo(tap){if(!SH.files.length||shareBusy())return;const L=SH.files.slice(),p=shareTry(L,tap);shareShow();
+  const r=await p;if(r==='wait'){shareShow();return;}
+  shareEnd(L);if(r==='ok'){toast('C\'est fait.',true);return;}
+  for(const f of L){saveLink(f,f.name);await pause(400);}}
+function shareOffer(fs,more){SH.files=SH.files.concat(fs);SH.more=more||'';shareShow();const p=new Promise(res=>SH.waits.push(res)); // la promesse se termine quand plus rien n'attend
+  try{if(!navigator.userActivation||navigator.userActivation.isActive)shareGo(false);}catch(e){}return p;}
+async function download(blob,name,direct){
+  const d=await claudeDl();
   if(d){try{await d.save({filename:name,data:blob});}catch(e){throw new Error(e&&e.code==='declined'?'Enregistrement annulé.':'Enregistrement impossible dans cette vue ('+((e&&e.code)||'inconnu')+'). Ouvrez la page dans un navigateur sur ordinateur.');}return;}
-  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+  if(!direct){let f=null;try{f=new File([blob],name,{type:blob.type||'application/octet-stream'});}catch(e){}if(f&&shareCan([f])){shareOffer([f]);return;}}
+  saveLink(blob,name);}
 
 /* ============================================================ Interface ============================================================ */
 const $=s=>document.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
@@ -2270,7 +2311,7 @@ function attach(img){ // crée l'aperçu GPU d'une image décodée
   const p=img.pvF||makePreview(img,pvMax());img._p=img.pvF?null:p;img.pvF=null;
   img.pv=Object.assign(mkSet(p.w,p.h,texFromFloat(p.w,p.h,p.f)),{k:p.k});img.full=null;img.lockG=1;return img;
 }
-const VSP=[],COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})(); // COARSE : écran tactile (iPad, iPhone) — mémoire comptée, choix de fichiers du système // éléments vidéo de réserve, nés pendant un geste : Safari (Mac, iPad, iPhone) ne laisse démarrer le son tout seul, au changement de clip, que sur un élément né d'un toucher ou d'une touche. Ils resservent ensuite d'un clip à l'autre.
+const VSP=[],COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})(),IOS=(()=>{try{return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}catch(e){return false;}})(); // COARSE : écran tactile (iPad, iPhone) — mémoire comptée, choix de fichiers du système // éléments vidéo de réserve, nés pendant un geste : Safari (Mac, iPad, iPhone) ne laisse démarrer le son tout seul, au changement de clip, que sur un élément né d'un toucher ou d'une touche. Ils resservent ensuite d'un clip à l'autre.
 for(const n of ['click','keydown','touchend'])window.addEventListener(n,e=>{if(!e.isTrusted||VSP.length)return;try{const v=document.createElement('video');v.muted=true;VSP.push(v);}catch(x){}},true);
 try{if(/iPhone|iPod/.test(navigator.userAgent))document.documentElement.classList.add('iph');}catch(e){} // iPhone : champs en 16 px, sinon Safari zoome la page dès qu'on touche un champ
 for(const n of ['visibilitychange','pagehide'])(n==='pagehide'?window:document).addEventListener(n,()=>{if(n==='visibilitychange'&&!document.hidden)return;try{if(REC||XL)return;saveCur();if(MT.on)mtSave();keepNow();}catch(e){}}); // l'application passe à l'arrière-plan (iPad, iPhone) : tout est enregistré sur-le-champ
@@ -2443,7 +2484,13 @@ async function pvPump(){if(pvRun)return;pvRun=true;await pause(600);
 /* Aperçus enregistrés (comme dans Lightroom) : rouvrir une photo est immédiat ; le fichier complet n'est relu qu'ensuite, en arrière-plan, pour le 100 % et l'export */
 /* ---------- Vidéo : chaque image lue passe par la même chaîne que les photos ---------- */
 let REC=null,XL=false; // REC : export vidéo en cours ; XL : export de photos en cours
-const lockUI=()=>{try{const on=!!(REC||XL);document.body.classList.toggle('xlock',on);for(const q of ['#bar','#strip','#panel']){const n=$(q);if(n)n.inert=on;} // ni souris, ni doigt, ni clavier
+/* Pendant un export, l'écran reste allumé : s'il se met en veille, l'appareil suspend le calcul et l'export s'arrête */
+let wakeL=null,wakeP=false,wakeOff=false;
+async function wake(on){try{if(!navigator.wakeLock)return;
+  if(on){if(wakeL||wakeP||wakeOff||document.hidden)return;wakeP=true;try{const w=await navigator.wakeLock.request('screen');w.addEventListener('release',()=>{if(wakeL===w)wakeL=null;});if((REC||XL)&&!wakeOff)wakeL=w;else w.release().catch(()=>{});}finally{wakeP=false;}}
+  else if(wakeL){const w=wakeL;wakeL=null;await w.release();}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(REC||XL))wake(true);});
+const lockUI=()=>{try{const on=!!(REC||XL);wake(on);document.body.classList.toggle('xlock',on);for(const q of ['#bar','#strip','#panel']){const n=$(q);if(n)n.inert=on;} // ni souris, ni doigt, ni clavier
   if(on){const a=document.activeElement;if(a&&a.closest&&a.closest('#bar,#strip,#panel'))a.blur();}}catch(e){}}; // pendant un export, la barre, la bibliothèque et les réglages sont mis en attente
 function vidDecode(){const c=cur;if(!c||!c.video||c.video.readyState<2)return false;
   gl.bindTexture(gl.TEXTURE_2D,c.vtex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c.video);
@@ -2757,8 +2804,8 @@ async function exportVideoHQ(sink){
     REC=null;lockUI();bStop.hidden=true;hide.forEach(h=>$(h).hidden=false);msg.textContent='';resize();invalidate();vidUI();}
   if(!ok||!blob){if(!failed)toast('Export arrêté.',true);return;}
   const nm=name0+(safeName(XS.suf)||'_S8V')+'.mp4',file=new File([blob],nm,{type:'video/mp4'});
-  if(!DESK&&navigator.canShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[file]})){
-    bSave.hidden=false;bSave.onclick=async()=>{try{await navigator.share({files:[file]});}catch(e){if(e&&e.name==='AbortError')return;try{await sink.put(blob,nm,null);await sink.done();}catch(x){toast(x.message||String(x));}}};
+  if(shareCan([file])){
+    bSave.hidden=false;bSave.onclick=async()=>{if(shareBusy())return;const r=await shareTry([file],true);if(r==='ok'){toast('C\'est fait.',true);return;}if(r!=='fail')return;try{await sink.put(blob,nm,null);await sink.done();}catch(x){toast(x.message||String(x));}};
     toast('Vidéo prête ('+info+'). Touchez « Enregistrer la vidéo ».'+note,true);return;}
   try{const w=await sink.put(blob,nm,seq?null:originOf(catI>=0?cat[catI]:null));await sink.done();toast('Export terminé : '+w+' '+sink.where+' ('+info+').'+note,true);}catch(e){toast(e.message||String(e));}
 }
@@ -2800,8 +2847,8 @@ async function exportVideo(sink){
   if(!ok||!parts.length){if(!ok)toast('Export arrêté.',true);return;}
   const type=mime.split(';')[0],nm=name0+(safeName(XS.suf)||'_S8V')+(type==='video/mp4'?'.mp4':'.webm'),blob=new Blob(parts,{type});
   const file=new File([blob],nm,{type});
-  if(!DESK&&navigator.canShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[file]})){ // téléphone : la feuille de partage permet « Enregistrer la vidéo » dans Photos
-    bSave.hidden=false;bSave.onclick=async()=>{try{await navigator.share({files:[file]});}catch(e){if(e&&e.name==='AbortError')return;try{await sink.put(blob,nm,null);await sink.done();}catch(x){toast(x.message||String(x));}}};
+  if(shareCan([file])){ // téléphone : la feuille de partage permet « Enregistrer la vidéo » dans Photos
+    bSave.hidden=false;bSave.onclick=async()=>{if(shareBusy())return;const r=await shareTry([file],true);if(r==='ok'){toast('C\'est fait.',true);return;}if(r!=='fail')return;try{await sink.put(blob,nm,null);await sink.done();}catch(x){toast(x.message||String(x));}};
     toast('Vidéo prête. Touchez « Enregistrer la vidéo ».',true);return;}
   try{const w=await sink.put(blob,nm,seq?null:originOf(catI>=0?cat[catI]:null));await sink.done();toast('Export terminé : '+w+' '+sink.where+'.',true);}catch(e){toast(e.message||String(e));}
 }
@@ -3132,19 +3179,20 @@ async function deskInit(){
 /* Lien direct (page ouverte dans le navigateur, hors de Claude et hors de l'application Mac) : usage hors connexion, installation comme une application, annonce des nouvelles versions */
 function webInit(){let alone=false;try{alone=self===top;}catch(e){}
   if(!alone||!(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))return;
+  try{if(/[?&]v=\d+/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);}catch(e){} // l'adresse de mise à jour (« ?v=38 ») ne reste pas : le prochain démarrage repart de l'adresse normale
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){} // demande au navigateur de ne pas vider seul la bibliothèque et les réglages
   const build=+((($('#ver').textContent||'').match(/version (\d+)/)||[])[1]||0),bu=$('#bUpd');let last=0,found=false;
   const chk=async()=>{if(found||document.hidden||!build||Date.now()-last<3e5)return;last=Date.now();
     try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!(j&&+j.n>build))return;
-      found=true;bu.hidden=false;bu.onclick=()=>{if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine pour mettre à jour.');return;}try{saveCur();if(MT.on)mtSave();keepNow();}catch(e){}setTimeout(()=>location.replace(location.pathname+'?v='+(+j.n)),350);};
+      found=true;bu.hidden=false;bu.onclick=()=>{if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine pour mettre à jour.');return;}if(SH.files.length){toast('Enregistrez d\'abord les fichiers en attente (bouton « Enregistrer », en bas de l\'image), puis mettez à jour.');return;}try{saveCur();if(MT.on)mtSave();keepNow();}catch(e){}setTimeout(()=>location.replace(location.pathname+'?v='+(+j.n)),350);};
       toast('Une nouvelle version de Studio 8 est disponible : touchez « ⟳ Mettre à jour », en haut.',true);}catch(e){}};
   document.addEventListener('visibilitychange',chk);setTimeout(chk,4000);
   const bi=$('#bInstall');let dp=null; // Chrome, Edge, Android : le navigateur propose l'installation
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;bi.hidden=false;bi.textContent='Installer l\'application';bi.onclick=()=>{const q=dp;dp=null;bi.hidden=true;if(q)try{q.prompt();}catch(x){}};});
   window.addEventListener('appinstalled',()=>{dp=null;bi.hidden=true;});
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
-  if(ios&&!app)$('#a2hs').hidden=false;}
+  const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+  if(IOS&&!app)$('#a2hs').hidden=false;}
 /* Dossier racine : donné une fois, il permet de retrouver seul le dossier d'origine de chaque photo (par son lien de fichier, sinon par nom + taille) */
 let rootH=null;const hasFS='showDirectoryPicker' in window;
 function rootUI(){const b=$('#cRoot');if(b)b.textContent=rootH?'Dossier racine : '+rootH.name:'Dossier racine…';}
@@ -3446,7 +3494,7 @@ async function zipBlob(items){ // ZIP sans compression (les images le sont déj�
   return new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
 }
 // Destination d'export : téléchargements, dossier choisi (jamais d'écrasement) ou un seul ZIP
-async function mkSink(n,dirs){
+async function mkSink(n,dirs,direct){
   const used=new Set(),split=s=>{const d=s.lastIndexOf('.');return [s.slice(0,d),s.slice(d)];},uniq=s=>{const [a,b]=split(s);let m=s,i=2;while(used.has(m.toLowerCase()))m=a+'_'+(i++)+b;used.add(m.toLowerCase());return m;};
   const writeIn=async(d,b,s)=>{const [a,x]=split(s);let m=s,i=2;for(;;){try{await d.getFileHandle(m);m=a+'_'+(i++)+x;}catch(e){break;}}
     const w=await(await d.getFileHandle(m,{create:true})).createWritable();await w.write(b);await w.close();return m;};
@@ -3481,7 +3529,17 @@ async function mkSink(n,dirs){
       async done(){if(!items.length)return;busy('Création du fichier ZIP…',.5);await tick();const z=await zipBlob(items);busy(null);const t=new Date(),p=v=>String(v).padStart(2,'0');
         await download(z,`Studio8_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}.zip`);}};
   }
-  return {where:'dans les téléchargements',async done(){},async put(b,s){s=uniq(s);await download(b,s);if(n>1)await new Promise(r=>setTimeout(r,350));return s;}};
+  if(!direct&&!(await claudeDl())&&shareCan([SHP])){ // iPhone, iPad hors de Claude : le lot part par la feuille de partage (Photos ou Fichiers), par paquets pour ménager la mémoire
+    if(SH.files.length>=20||SH.files.reduce((a,f)=>a+f.size,0)>=3e8)throw new Error('Des fichiers attendent déjà d\'être enregistrés : touchez d\'abord « Enregistrer », en bas de l\'image, puis relancez l\'export.');
+    const fl=[];let sz=0,parts=0,last=0;
+    const one=q=>q>1?'« Enregistrer les '+q+' photos »':'« Enregistrer la photo »';
+    return {get where(){const q=SH.files.length||last,t=last>1?'prêts':'prêt';return parts?(last?'par paquets — touchez '+one(q)+', en bas de l\'image, pour '+(last>1?'les dernières':'la dernière'):'par paquets'):SH.live?t:t+' — touchez '+one(q)+', en bas de l\'image';},
+      async put(b,s){s=uniq(s);fl.push(new File([b],s,{type:b.type||'image/jpeg'}));sz+=b.size;return s;},
+      async flush(more){if(!more||!fl.length||(fl.length<20&&sz<8e7))return;const q=fl.length;parts++;sz=0;busy(null); // appelé une fois la photo en cours relâchée ; pendant l'attente, l'écran peut de nouveau se mettre en veille
+        toast((q>1?q+' photos sont prêtes':'Une photo est prête')+' : touchez « Enregistrer », en bas de l\'image ; le lot continue ensuite.',true);
+        wakeOff=true;wake(false);try{await shareOffer(fl.splice(0),' — puis le lot continue');}finally{wakeOff=false;wake(true);}},
+      async done(){last=fl.length;if(last)shareOffer(fl.splice(0));}};}
+  return {where:'dans les téléchargements',async done(){},async put(b,s){s=uniq(s);await download(b,s,direct);if(n>1)await new Promise(r=>setTimeout(r,350));return s;}};
 }
 async function doExport(){
   if(REC||XL)return;saveCur();let list=null;
@@ -3498,7 +3556,7 @@ async function doExport(){
         if(!rootH){toast('Indiquez une fois le dossier qui contient vos photos (Images, disque photo…). L\'application y retrouvera seule le dossier de chaque photo.',true);
           try{await pickRoot();}catch(e){if(e&&e.name==='AbortError')return;rootH=null;}}
         if(rootH&&await rootOK(true))await findOrigins(L);}}
-    sink=await mkSink(list?list.length:1,list?list.map(originOf):[originOf(catI>=0?cat[catI]:null)]);if(list)for(const c of list){if(!(DESK&&c.path&&!c.file))await fileOf(c);if(!c.mask){const r=await dbTx('files','readonly',s=>s.get('m'+c.id)).catch(()=>null);if(r&&r.A)c.mask={w:r.w,h:r.h,A:r.A,B:r.B};}}}catch(e){toast(e.message||String(e));return;}
+    sink=await mkSink(list?list.length:1,list?list.map(originOf):[originOf(catI>=0?cat[catI]:null)],!list&&!!((MT.on&&MT.segs.length)||(cur&&cur.video)));if(list)for(const c of list){if(!(DESK&&c.path&&!c.file))await fileOf(c);if(!c.mask){const r=await dbTx('files','readonly',s=>s.get('m'+c.id)).catch(()=>null);if(r&&r.A)c.mask={w:r.w,h:r.h,A:r.A,B:r.B};}}}catch(e){toast(e.message||String(e));return;}
   if(list)await runBatch(list.map(c=>({it:c,state:c.state||clone(state),dir:originOf(c)})),sink);else if((MT.on&&MT.segs.length)||(cur&&cur.video))await (XS.vm==='off'&&hqOK()?exportVideoHQ:exportVideo)(sink);else await exportCurrent(sink);
   }finally{XL=false;lockUI();$('#bDo').disabled=false;}
 }
@@ -3522,6 +3580,7 @@ async function runBatch(files,sink){
       const blob=await renderFull(img,st,1,expFmt,+$('#q').value/100,p=>busy(label,p));busy(null);await sink.put(await fitBlob(blob,img),outName(img),en.dir);ok++;
     }catch(e){console.error(e);const m=String(e.message||e);errs.push(nm+' : '+(/EPERM|EACCES/.test(m)?'accès refusé par le Mac. Ouvrez Réglages Système → Confidentialité et sécurité → Fichiers et dossiers, et autorisez Studio 8':m));}
     finally{release(img);if(it&&!had&&it.path&&DESK&&it!==cat[catI]){it.file=null;it.fmem=false;}} // application Mac : chaque original est lu juste avant son rendu, puis relâché
+    if(sink.flush)try{await sink.flush(i<files.length-1);}catch(e){console.error(e);}
   }
   try{await sink.done();}catch(e){console.error(e);errs.push(e.message||String(e));}
   }finally{busy(null);if(own){XL=false;lockUI();}}
@@ -3585,7 +3644,7 @@ function bindIO(){
   /* Écran tactile (iPad, iPhone) : un appui long ouvre le menu d'actions, comme le clic droit à la souris */
   {let lp=null,eat=0;const stop=()=>{if(lp){clearTimeout(lp.t);lp=null;}};
     window.addEventListener('pointerdown',e=>{stop();if((e.pointerType!=='touch'&&e.pointerType!=='pen')||!e.isPrimary||!e.isTrusted||REC)return;const tg=e.target;
-      if(!tg||!tg.closest||typing(tg)||tg.closest('input,select,textarea,dialog,#ctx,.hl,.hr,#mRuler,#grip,#curtain,#bBefore,#vbar')||(tg===canvas&&(brush.mod||pickWB||pickZone)))return;
+      if(!tg||!tg.closest||typing(tg)||tg.closest('input,select,textarea,dialog,#ctx,.hl,.hr,#mRuler,#grip,#curtain,#bBefore,#vbar,#pSave')||(tg===canvas&&(brush.mod||pickWB||pickZone)))return;
       lp={x:e.clientX,y:e.clientY,tg,id:e.pointerId,t:setTimeout(()=>{const q=lp;lp=null;if(!q||REC)return;if(!q.tg.isConnected)q.tg=document.elementFromPoint(q.x,q.y);if(!q.tg)return;
         const o={bubbles:true,cancelable:true,clientX:q.x,clientY:q.y,view:window};
         try{q.tg.dispatchEvent(new PointerEvent('pointercancel',Object.assign({pointerId:q.id,pointerType:'touch',isPrimary:true},o)));}catch(x){} // un glisser entamé par cet appui est abandonné
@@ -3619,7 +3678,9 @@ function bindIO(){
     $('#dlg').querySelector('h3').textContent=seq?'Exporter le montage':vid?'Exporter la vidéo':'Exporter';
     {const isV=!!(cur&&cur.video);$('#xWhat').firstElementChild.textContent=isV?'Vidéo affichée':'Photo affichée';$('#xWhat').previousElementSibling.textContent=isV?'Quoi exporter':'Quelles photos';}
     for(const r of ['#vmRow','#vsRow','#vqRow'])$(r).style.display='none';
+    for(const b of $('#xDest').children)if(b.dataset.v==='zip')b.hidden=vid;$('#xDest').parentElement.style.display=vid&&!canDir&&!DESK?'none':'';
     if(!vid)return;$('#qRow').style.display='none';$('#szRow').style.display='none';
+    if(XS.dest==='dl'||XS.dest==='zip'){for(const b of $('#xDest').children)b.classList.toggle('on',b.dataset.v==='dl');$('#xDestHint').textContent='À la fin de l\'export, la vidéo est proposée à l\'enregistrement.';}
     const dur=seq?mtTotal():(cur.video.duration>0&&isFinite(cur.video.duration)?cur.video.duration:0);
     const hq=hqOK(),off=hq&&XS.vm==='off',nw=cur.video.videoWidth||cur.W,nh=cur.video.videoHeight||cur.H,nl=Math.max(nw,nh);
     $('#vmRow').style.display=hq?'':'none';$('#vsRow').style.display=$('#vqRow').style.display=off?'':'none';
@@ -3643,7 +3704,8 @@ function bindIO(){
     $('#xDirRow').style.display=XS.dest==='dir'||XS.dest==='orig'?'grid':'none';$('#xPickRow').style.display=XS.dest==='dir'?'':'none';
     const nk=cat.filter(c=>c.dir).length;
     $('#xDirHint').textContent=XS.dest==='orig'&&DESK?'Chaque photo exportée retourne dans le dossier d\'où elle vient : l\'application le retrouve seule sur cet ordinateur. Les originaux ne sont jamais écrasés (un numéro est ajouté si le nom existe).':XS.dest==='orig'?'Chaque photo exportée retourne dans le dossier d\'où elle vient. '+(rootH?'Dossier racine : « '+rootH.name+' ». ':'Au premier export, l\'application vous demande une seule fois le dossier qui contient vos photos (Images, disque photo…) ; elle y retrouve ensuite seule le dossier de chaque photo. ')+'Dossier déjà connu pour '+nk+' photo(s) sur '+cat.length+'. Les originaux ne sont jamais écrasés (un numéro est ajouté si le nom existe).':'Choisissez une fois le dossier, il est retenu. Un fichier déjà présent n\'est jamais écrasé (un numéro est ajouté).';$('#xDir').textContent=DESK?(deskDir?'Dossier : '+deskDir:'Aucun dossier choisi'):dirH?'Dossier : '+dirH.name:'Aucun dossier choisi';
-    $('#xDestHint').textContent=XS.dest==='dl'?'Chaque fichier est proposé à l\'enregistrement, un par un.':XS.dest==='zip'?'Toutes les photos dans un seul fichier à enregistrer : pratique pour un lot (une seule confirmation).':(canDir||DESK)?'':'Ce navigateur ne permet pas d\'écrire dans un dossier : utilisez Chrome ou Edge sur ordinateur, ou le fichier ZIP.';
+    for(const b of $('#xDest').children)if(b.dataset.v==='orig'||b.dataset.v==='dir')b.hidden=!canDir&&!DESK;if(!canDir&&!DESK&&(XS.dest==='orig'||XS.dest==='dir')){XS.dest='dl';for(const b of $('#xDest').children)b.classList.toggle('on',b.dataset.v===XS.dest);$('#xDirRow').style.display='none';}
+    $('#xDestHint').textContent=XS.dest==='dl'?(!(window.claude&&window.claude.use)&&shareCan([SHP])?'À la fin, un bouton « Enregistrer » envoie les photos d\'un seul geste dans Photos ou dans Fichiers.':'Chaque fichier est proposé à l\'enregistrement, un par un.'):XS.dest==='zip'?'Toutes les photos dans un seul fichier à enregistrer : pratique pour un lot (une seule confirmation).':(canDir||DESK)?'':'Ce navigateur ne permet pas d\'écrire dans un dossier : utilisez Chrome ou Edge sur ordinateur, ou le fichier ZIP.';
     $('#bDo').textContent=XS.what==='cur'?'Exporter la photo':'Exporter les photos';xVid();
   };
   $('#xWhat').onclick=e=>{const b=e.target.closest('button');if(b){XS.what=b.dataset.v;xSync();}};
@@ -3669,7 +3731,7 @@ function bindIO(){
   $('#bExport').onclick=()=>{if(MT.on)XS.what='cur';setFmt(expFmt);dlg.showModal();};
   $('#fT').onclick=()=>setFmt('tiff');$('#fJ').onclick=()=>setFmt('jpeg');$('#q').oninput=e=>{XS.q=+e.target.value;$('#qOut').textContent=e.target.value;try{localStorage.setItem('s8v.exp',JSON.stringify(XS));}catch(x){}};
   $('#bClose').onclick=()=>dlg.close();$('#bDo').onclick=doExport;$('#bBatch').onclick=()=>fb.click();
-  fb.onchange=()=>{const f=[...fb.files];fb.value='';if(f.length)runBatch(f);};
+  fb.onchange=()=>{let f=[...fb.files];fb.value='';const nv=f.filter(isVid).length;if(nv){f=f.filter(x=>!isVid(x));toast(nv+' vidéo(s) laissée(s) de côté : une vidéo s\'exporte une par une, en l\'ouvrant puis « Exporter ».');}if(f.length)runBatch(f);};
   $('#bSave').onclick=()=>download(new Blob([JSON.stringify({app:'studio-8-vision',version:1,state:mtReal()},null,1)],{type:'application/json'}),'Studio8_look_'+(state.film.on?state.film.stock:'neutre')+'.json').catch(e=>toast(e.message||String(e)));
   $('#bLoad').onclick=()=>fl.click();
   fl.onchange=async()=>{const f=fl.files[0];fl.value='';if(!f)return;
@@ -3681,7 +3743,13 @@ function main(){
   buildUI();bindIO();
   if(!ok){$('#drop .box').innerHTML='<h1>WebGL2 indisponible</h1><p>Cette application a besoin d\'un navigateur récent avec accélération graphique (WebGL2). Activez l\'accélération matérielle ou essayez un autre navigateur.</p>';for(const b of ['#bOpen'])$(b).disabled=true;return;}
   $('#glInfo').textContent=GLX.float?'(flottant 16 bits)':'(repli 8 bits : rendu flottant indisponible sur ce GPU)';
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Le contexte graphique a été perdu (mémoire GPU ?). Rechargez la page.');});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(canvas._lost)return;canvas._lost=true;
+    const again=()=>{try{saveCur();if(MT.on)mtSave();keepNow();}catch(x){}setTimeout(()=>location.reload(),350);}; // les derniers réglages sont rangés avant de recharger
+    const later=()=>{const b=$('#bUpd');b.textContent='⟳ Recharger';b.title='L\'affichage est interrompu : recharger l\'application (vos réglages sont enregistrés).';b.hidden=false;
+      b.onclick=async()=>{if(SH.files.length&&!await ask({title:'Fichiers en attente',text:'Des fichiers exportés attendent encore d\'être enregistrés (bouton « Enregistrer », en bas de l\'image). Si vous rechargez maintenant, il faudra les exporter à nouveau.',ok:'Recharger quand même',cancel:'Annuler',danger:true}))return;again();};};
+    if(SH.files.length){later();toast('L\'affichage est interrompu. Enregistrez d\'abord les fichiers en attente (bouton « Enregistrer », en bas de l\'image), puis touchez « ⟳ Recharger », en haut.');return;}
+    ask({title:'Affichage interrompu',text:'L\'appareil a repris la mémoire graphique de l\'application (cela arrive après un long passage en arrière-plan, ou avec de très grandes images). Vos réglages sont enregistrés : rechargez pour continuer.',ok:'Recharger',cancel:'Plus tard'})
+      .then(v=>{if(v){again();return;}later();toast('L\'affichage est interrompu : touchez « ⟳ Recharger », en haut, pour continuer.');});});
   bindView();renderCat();deskInit().then(restoreCat,restoreCat);webInit();
   window.__lab={get state(){return state;},set state(s){state=sanitize(s);syncUI();changed();},get cur(){return cur;},GLX,setImage,decodeFile,renderFull,resolve,prepare,draw,medianOf,lockGamma,rt,changed,frame,view,
     nodeStates,chainRun,MT,sanitize,mtSeek,mtGlobal,mtTotal,applyLook,get nodes(){return {nodeSel,nodeAdd,nodeDel,nodeMove,nodeToggle,modToNode};},
