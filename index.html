@@ -736,11 +736,13 @@ const VCAMS=[['std','Standard — vidéo normale (Rec.709, téléphone)',0,null]
  ['dlog','DJI D-Log',13,[1.674723,-.579789,-.094934,-.098088,1.333984,-.235896,-.040967,-.242984,1.283951]],['dvi','DaVinci Intermediate',15,[1.898615,-.792176,-.106439,-.168949,1.488976,-.320027,-.121539,-.315676,1.437215]]];
 const VCAM_BY={};VCAMS.forEach(c=>{VCAM_BY[c[0]]=c;const m=c[3]||[1,0,0,0,1,0,0,0,1];c[4]=[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];});
 const isVid=f=>!!f&&(/^video\//.test(f.type||'')||/\.(mp4|mov|m4v|webm)$/i.test(f.name||''));
+const PRT={facettes:0,bandes:1,kaleido:2,bords:3};
 const GRAIN_FMT=[['8','8 mm',380],['16','16 mm',700],['35','35 mm',1500],['120','Moyen format 120',2800],['45','Plan-film 4×5',5000]];
 
 /* État par défaut */
 const DEF={
  lock:true,
+ prism:{on:false,type:'facettes',n:3,amt:.5,rot:0,cen:.3,soft:.3,disp:.4,spin:0,g:1},
  lens:{on:false,preset:'neutre',...LENS0,vig:.08,g:1},
  diff:{on:false,fam:'brume',str:.25,amt:1,size:1,g:1},
  glow:{on:false,thr:.75,rad:1,spread:.4,amt:.3,col:'#fff2e0',g:1},
@@ -758,7 +760,7 @@ const DEF={
 const clone=o=>JSON.parse(JSON.stringify(o));
 // Dosage global : chaque groupe a un curseur « g » qui atténue tous ses effets d'un coup
 function dosed(st){const s=clone(st),m=(o,ks)=>{if(!o)return;const g=o.g==null?1:o.g;if(g!==1)for(const k of ks)o[k]*=g;};
-  m(s.lens,['vig','ca','dist','edge','sph','veil','coatT','coatG','swirl','streak','ghost','fringe','cornerT','micro']);m(s.diff,['amt']);m(s.glow,['amt']);m(s.hal,['amt']);m(s.film,['mix','pmix']);
+  m(s.prism,['amt','disp']);m(s.lens,['vig','ca','dist','edge','sph','veil','coatT','coatG','swirl','streak','ghost','fringe','cornerT','micro']);m(s.diff,['amt']);m(s.glow,['amt']);m(s.hal,['amt']);m(s.film,['mix','pmix']);
   m(s.grain,['amt']);m(s.fin,['ev','con','fade','sat','vib','temp','tint']);m(s.net,['amt','clar']);if(!s.net)s.net=clone(DEF.net);
   if(!s.zone)s.zone=clone(DEF.zone);if(!s.dmg)s.dmg=clone(DEF.dmg);m(s.dmg,['dust','hair','scr','leak','edge','age']);if(!s.col)s.col=clone(DEF.col);m(s.col,Object.keys(DEF.col).filter(k=>typeof DEF.col[k]==='number'&&k!=='g'));return s;}
 const lensV=id=>({...LENS0,...LENSES.find(l=>l.id===id).v,preset:id});
@@ -788,9 +790,9 @@ function merge(base,over){const o=clone(base);for(const k in over||{}){if(o[k]&&
 function sanitize(s){ // valide un état chargé depuis un fichier
   const o=clone(DEF);if(!s||typeof s!=='object')return o;
   if(typeof s.lock==='boolean')o.lock=s.lock;
-  for(const m of ['lens','diff','glow','hal','film','grain','fin','net','col','zone','dmg','vid','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
+  for(const m of ['lens','prism','diff','glow','hal','film','grain','fin','net','col','zone','dmg','vid','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
     for(const k in o[m]){const v=src[k],d=DEF[m][k];if(typeof v!==typeof d)continue;if(typeof v==='number'&&!isFinite(v))continue;o[m][k]=v;}}
-  if(!VCAM_BY[o.vid.cam])o.vid.cam='std';
+  if(!VCAM_BY[o.vid.cam])o.vid.cam='std';if(!(o.prism.type in PRT))o.prism.type='facettes';o.prism.n=Math.min(8,Math.max(2,Math.round(o.prism.n)));
   if(!STOCK_BY[o.film.stock])o.film.stock=DEF.film.stock;
   if(!LENSES.some(l=>l.id===o.lens.preset))o.lens.preset='perso';if(!STREAKC[o.lens.streakCol])o.lens.streakCol='bleu';
   if(!PRINT_BY[o.film.print])o.film.print='none';
@@ -845,10 +847,29 @@ return vec4(v,1.);}
 /* Objectif : géométrie (distorsion, aberration chromatique, flou tangentiel), vignettage, teinte du traitement */
 const G_LENS=`
 uniform sampler2D uSrc;uniform float uLensOn,uAspect,uVig,uVigShape,uCA,uDist,uSwirl;uniform vec3 uCoat;
+uniform float uPrOn,uPrN,uPrAmt,uPrRot,uPrCen,uPrSoft,uPrDisp;uniform int uPrType;
+vec2 prMir(vec2 u){return 1.-abs(1.-mod(u,2.));}
+/* Prisme devant l'objectif : chaque facette montre l'image décalée ; bords fondus, léger arc-en-ciel */
+vec3 srcP(vec2 q){
+  if(uPrOn<.5)return texture(uSrc,q).rgb;
+  vec2 p=(q-.5)*vec2(uAspect,1.);float cs=cos(uPrRot),sn=sin(uPrRot);vec2 pr=vec2(cs*p.x+sn*p.y,-sn*p.x+cs*p.y),dA=vec2(0.),dB=vec2(0.);
+  float w=0.,r=length(pr),sf=uPrSoft*.08+.002,cz=uPrCen>0.?smoothstep(uPrCen*.5,uPrCen*.5+uPrSoft*.1+.004,r):1.;
+  if(uPrType==0){float seg=6.2831853/uPrN,f=(atan(pr.y,pr.x)+3.14159265)/seg,i=floor(f),fr=f-i,j=fr>.5?i+1.:i-1.,a0=(i+.5)*seg-3.14159265,a1=(j+.5)*seg-3.14159265;
+    dA=-vec2(cos(a0),sin(a0))*uPrAmt*.45;dB=-vec2(cos(a1),sin(a1))*uPrAmt*.45;w=.5*(1.-smoothstep(0.,sf,min(fr,1.-fr)*seg*max(r,.001)));}
+  else if(uPrType==1){float f=(pr.x/uAspect+.5)*uPrN,i=floor(f),fr=f-i,j=fr>.5?i+1.:i-1.;
+    dA=vec2(-((i+.5)/uPrN-.5)*uAspect*uPrAmt,0.);dB=vec2(-((j+.5)/uPrN-.5)*uAspect*uPrAmt,0.);w=.5*(1.-smoothstep(0.,sf,min(fr,1.-fr)/uPrN*uAspect));}
+  else if(uPrType==2){float seg=3.14159265/uPrN,t2=abs(mod(atan(pr.y,pr.x),2.*seg)-seg);dA=(r*vec2(cos(t2),sin(t2))-pr)*uPrAmt;}
+  else{float ax=abs(pr.x),sg=pr.x<0.?-1.:1.,rc=max(uPrCen,.02)*.5*uAspect;vec2 rf=vec2(sg*(2.*rc-ax)-sg*uPrAmt*.25*uAspect-pr.x,0.);
+    if(ax<rc)dB=rf;else dA=rf;w=.5*(1.-smoothstep(0.,sf,abs(ax-rc)));}
+  vec2 ua=vec2(cs*dA.x-sn*dA.y,sn*dA.x+cs*dA.y)/vec2(uAspect,1.),ub=vec2(cs*dB.x-sn*dB.y,sn*dB.x+cs*dB.y)/vec2(uAspect,1.),dd=ua*uPrDisp*.07;
+  vec3 c=vec3(texture(uSrc,prMir(q+ua+dd)).r,texture(uSrc,prMir(q+ua)).g,texture(uSrc,prMir(q+ua-dd)).b);
+  if(w>.001)c=mix(c,texture(uSrc,prMir(q+ub)).rgb,w);
+  if(uPrType!=3&&cz<.999)c=mix(texture(uSrc,q).rgb,c,cz);
+  return c;}
 vec2 lensP(vec2 uv){return (uv-.5)*vec2(uAspect,1.)/(.5*sqrt(uAspect*uAspect+1.));}
-vec3 tapCA(vec2 d,float a){return vec3(texture(uSrc,.5+d*(1.+a)).r,texture(uSrc,.5+d).g,texture(uSrc,.5+d*(1.-a)).b);}
+vec3 tapCA(vec2 d,float a){if(a<=0.)return srcP(.5+d);return vec3(srcP(.5+d*(1.+a)).r,srcP(.5+d).g,srcP(.5+d*(1.-a)).b);}
 vec3 lensSample(vec2 uv){
-  if(uLensOn<.5)return texture(uSrc,uv).rgb;
+  if(uLensOn<.5)return srcP(uv);
   vec2 c=uv-.5,p=lensP(uv);float r2=dot(p,p);
   float re2=min(uAspect,1.)*min(uAspect,1.)/(uAspect*uAspect+1.);
   float nrm=uDist>0.?1.+uDist:1.+uDist*re2;
@@ -1311,6 +1332,8 @@ function resolve(st,img){
   const le=st.lens;
   lensU.uLensOn=le.on?1:0;lensU.uAspect=img.W/img.H;lensU.uVig=le.vig;lensU.uVigShape=le.shape;lensU.uCA=le.ca;lensU.uDist=le.dist*.22;lensU.uSwirl=le.swirl;
   const ct=wb(le.coatT,le.coatG,.07,lw);lensU.uCoat=ct;
+  {const pz=st.prism;lensU.uPrOn=pz.on&&pz.amt>0?1:0;lensU.uPrType=PRT[pz.type]||0;lensU.uPrN=pz.n;lensU.uPrAmt=pz.amt;lensU.uPrCen=pz.cen;lensU.uPrSoft=pz.soft;lensU.uPrDisp=pz.disp;
+    lensU.uPrRot=pz.rot*Math.PI/180+(img.video?img.video.currentTime*pz.spin*1.5:0);}
   U.uEdge=le.edge;U.uSph=le.sph;U.uVeil=le.veil;U.uStreak=le.streak;U.uVeilTint=wb(le.coatT,le.coatG,.35,lw);U.uGhost=le.ghost;U.uFringe=le.fringe;U.uMicro=le.micro;U.uStreakCol=STREAKC[le.streakCol]||STREAKC.bleu;U.uCornerTint=wb(le.cornerT,0,.3,lw);
   // Diffusion
   const df=DIFF_BY[st.diff.fam],di=st.diff;
@@ -1583,6 +1606,9 @@ const MODS=[
    {type:'head',l:'Couleur et franges'},R('ca','Aberration chromatique',0,1),R('fringe','Franges violettes autour des lumières',0,1),R('coatT','Traitement : froid ↔ chaud',-1,1,.01,sgn),R('coatG','Traitement : vert ↔ magenta',-1,1,.01,sgn),
    {type:'head',l:'Flares et reflets'},R('veil','Flare voilant',0,1),R('ghost','Reflets internes (pastilles de flare)',0,1),R('streak','Trait anamorphique',0,1),{k:'streakCol',l:'Couleur du trait',type:'sel',opts:()=>[['bleu','Bleu'],['ambre','Ambre'],['blanc','Blanc'],['rose','Rose'],['vert','Vert']],show:()=>state.lens.streak>0},
    G()]},
+ {id:'prism',t:'Prisme',c:[{k:'type',l:'Type de prisme',type:'sel',opts:()=>[['facettes','Facettes — le sujet multiplié'],['bandes','Bandes parallèles'],['kaleido','Kaléidoscope'],['bords','Reflets sur les côtés']]},
+   R('n','Nombre de facettes',2,8,1,v=>String(Math.round(v))),R('amt','Décalage des images',0,1),R('cen','Zone centrale nette',0,1),R('rot','Rotation du prisme',-180,180,1,v=>Math.round(v)+'°'),
+   R('soft','Fondu entre les facettes',0,1),R('disp','Arc-en-ciel (dispersion)',0,1),R('spin','Rotation pendant la vidéo',-1,1,.01,sgn),G()]},
  {id:'diff',t:'Diffusion',c:[
    {k:'fam',l:'Filtre',type:'sel',opts:()=>DIFFS.map(d=>[d.id,d.n]),hint:()=>DIFF_BY[state.diff.fam].d},
    {k:'str',l:'Force',type:'chips',opts:DIFF_STR},
