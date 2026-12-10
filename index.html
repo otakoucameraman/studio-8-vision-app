@@ -39,6 +39,8 @@ select{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--r
 #bar .sp{flex:1 1 0}
 #bar .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 
+#grip{display:none}
+@media (display-mode:standalone){#bar{padding-top:max(6px,env(safe-area-inset-top))}}
 #main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 356px}
 #viewer{position:relative;background:var(--view);min-width:0;min-height:0;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -205,10 +207,23 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   #bar>*,.sbar>*{flex:none;white-space:nowrap}
   .sbar .at,.sbar .lnk{display:none}
   #brand{width:auto;font-size:11px}
-  #bar{padding-top:max(6px,env(safe-area-inset-top))}
-  #main{grid-template-rows:minmax(200px,48dvh) minmax(0,1fr)}
-  .th{height:54px;min-width:44px}
-  #thumbs{padding-bottom:5px}
+  #bar{padding:5px 8px}
+  #main{grid-template-rows:var(--vh,50dvh) minmax(0,1fr)}
+  /* bibliothèque : une seule ligne, bouton d'ajout + vignettes */
+  #strip{display:flex;align-items:center;min-width:0}
+  .sbar{flex:none;max-width:62%;padding:4px 4px 4px 8px;gap:4px}
+  .lh,.sbar .sm,#cDir{display:none}
+  .sbar button span{display:none}.sbar button{padding:8px 9px}
+  .acts.off{display:none}
+  #pvBar{min-width:74px}
+  #thumbs{flex:1 1 0;min-width:0;padding:4px 8px 4px 2px}
+  .th{height:44px;min-width:36px;border-radius:6px}
+  .th input{width:16px;height:16px;top:2px;left:2px}.th input:checked{background-size:10px}.th .ed{width:6px;height:6px}
+  #hud{display:none}
+  #vbar{bottom:8px;padding:4px 8px}#vSeek{width:38vw}
+  #grip{display:flex;justify-content:center;align-items:center;height:18px;flex:none;touch-action:none;cursor:ns-resize}
+  #grip::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line2)}
+  #panel .top{padding-top:0}
   #panel{padding-bottom:env(safe-area-inset-bottom)}
   input[type=range]{min-height:30px}
 }
@@ -245,7 +260,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
         <div class="box" id="zRef"><div class="num">1</div><h2>Image de référence</h2><p>La photo dont vous voulez copier le rendu. Facultatif.</p><div class="row"><button id="bRef2">Choisir la référence…</button></div><p class="got" id="refGot"></p></div>
         <div class="box" id="zPh"><div class="num">2</div><h2>Photos à traiter</h2><p>Une ou plusieurs photos : elles iront dans le catalogue.</p><div class="row"><button id="bOpen2" class="pri">Choisir les photos…</button></div><p class="got"><button id="bDemo" class="ghost">Essayer avec une image de démonstration</button></p></div>
       </div>
-      <p>JPEG, PNG ou TIFF 8 / 16 bits. Vous pouvez aussi glisser les fichiers dans chaque case.</p>
+      <p>Photos JPEG, PNG ou TIFF 8 / 16 bits, et vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers dans chaque case.</p>
       <p class="priv">Tout le traitement est local : vos images ne quittent jamais cet appareil. L'exposition de vos photos est conservée.</p>
     </div></div>
     <div id="brushBar" hidden><b id="brN"></b><button id="brE" class="on" title="Peindre pour enlever l'effet">Gommer</button><button id="brR" title="Peindre pour remettre l'effet">Remettre</button>
@@ -262,6 +277,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   <div id="strip"><div class="sbar"><div class="lh"><b>Bibliothèque</b><span id="catN"></span></div><div class="g2"><button id="cAdd" class="add" title="Ajouter des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 15l5-4.5 4 3.5 3-2.5 6 5"/><circle cx="16" cy="9.5" r="1.3"/></svg><span>Photos</span></button><button id="cDir" class="add2" title="Ajoute toutes les photos d'un dossier et retient ce dossier : l'export pourra y renvoyer chaque photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.2h8.5A1.5 1.5 0 0 1 21 9.7v7.8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 11.5v4M10 13.5h4"/></svg><span>Dossier</span></button></div><button id="cRoot" class="lnk" title="Le dossier qui contient toutes vos photos (par exemple Images, ou votre disque photo). L'application y retrouve seule le dossier d'origine de chaque photo pour l'export.">Dossier racine…</button><div id="pvBar" hidden><i></i><span></span></div><div class="g2 sm"><button id="cAll" title="Cocher toutes les photos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.8 2.7L16 9.5"/></svg><span>Tout</span></button><button id="cNone" title="Décocher toutes les photos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg><span>Aucune</span></button></div><div class="acts" id="cActs"><div class="at" id="cSelN">Photos cochées</div><button id="cApply" title="Copie les réglages de la photo affichée sur les photos cochées"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5l9.5-9.5 2.5 2.5L6.5 20H4z"/><path d="M15 6l1.5-1.5 3 3L18 9M18 14v4M16 16h4"/></svg><span>Appliquer ce look</span></button><button id="cExport" title="Exporter les photos cochées"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Exporter</span></button><button id="cDel" class="dng" title="Retirer les photos cochées de la bibliothèque (les fichiers ne sont pas supprimés)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/></svg><span>Retirer</span></button></div></div><div id="thumbs"></div></div>
   </div>
   <aside id="panel">
+    <div id="grip" title="Glisser pour agrandir l'image ou les réglages"></div>
     <div class="top">
       <div class="r">
         <select id="selLook" title="Looks prêts à l'emploi"></select>
@@ -2252,6 +2268,11 @@ function bindIO(){
   $('#vMute').onclick=()=>{const v=cur&&cur.video;if(v){v.muted=!v.muted;vidUI();}};
   $('#vStop').onclick=()=>{if(REC){REC.cancel=true;if(REC.stop)REC.stop();}};
   {const sk=$('#vSeek');sk.addEventListener('input',()=>{const v=cur&&cur.video;vidUI.drag=true;if(v&&v.duration)v.currentTime=+sk.value*v.duration;});sk.addEventListener('change',()=>{vidUI.drag=false;});}
+  try{if(matchMedia('(pointer:coarse)').matches)fo.accept='image/*,video/*';}catch(e){}
+  {const g=$('#grip'),m=$('#main');let on=false;try{const v=localStorage.getItem('s8v.vh');if(v)m.style.setProperty('--vh',v);}catch(e){}
+    g.addEventListener('pointerdown',e=>{on=true;g.setPointerCapture(e.pointerId);});
+    g.addEventListener('pointermove',e=>{if(!on)return;const r=m.getBoundingClientRect(),h=Math.round(Math.min(r.height-150,Math.max(140,e.clientY-r.top-9)))+'px';m.style.setProperty('--vh',h);resize();});
+    for(const n of ['pointerup','pointercancel'])g.addEventListener(n,()=>{if(on){on=false;try{localStorage.setItem('s8v.vh',m.style.getPropertyValue('--vh'));}catch(e){}resize();}});}
   fo.onchange=()=>{const f=[...fo.files];fo.value='';if(f.length)addFiles(f);};
   $('#cAdd').onclick=()=>pickPhotos();
   $('#cRoot').onclick=async()=>{
