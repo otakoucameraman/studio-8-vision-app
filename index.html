@@ -72,7 +72,8 @@ body.xlock #bar,body.xlock #strip,body.xlock #panel{pointer-events:none;opacity:
 #mHead{position:absolute;top:0;bottom:0;left:0;width:0;z-index:4;pointer-events:none}
 #mHead::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:2px;background:#ff5a4d;box-shadow:0 0 3px rgba(0,0,0,.9)}
 #mHead i{position:absolute;top:0;left:-7px;width:14px;height:15px;background:#ff5a4d;border-radius:3px 3px 8px 8px;box-shadow:0 1px 3px rgba(0,0,0,.7)}
-#mHint{color:var(--tx3);font-size:11.5px;padding-top:5px}#mHint:empty{display:none}
+#mHint{color:var(--tx3);font-size:11.5px;padding-top:5px}#mHint:empty{display:none}#mHint.warn{color:#eaa795;font-size:12.5px}
+body.mt .hmP,body:not(.mt) .hmV{display:none}body.mt #zRef,body.mt #bDemo,body.mt #zPh .num{display:none}
 .drop{outline:2px dashed var(--acc)!important;outline-offset:-3px}
 #ghost{position:fixed;z-index:60;display:none;pointer-events:none;transform:translate(-50%,-135%);background:var(--acc);color:#1a1405;font-weight:600;font-size:12px;padding:6px 10px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
 body.dragging,body.dragging *{cursor:grabbing!important}
@@ -396,12 +397,12 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
     <canvas id="gl"></canvas>
     <div id="drop"><div class="home">
       <h1>Studio 8</h1>
-      <p>Copiez le look d'une photo de référence sur vos photos, ou partez d'une pellicule.</p>
+      <p><span class="hmP">Copiez le look d'une photo de référence sur vos photos, ou partez d'une pellicule.</span><span class="hmV">Assemblez vos vidéos sur la ligne de montage et étalonnez-les clip par clip.</span></p>
       <div class="cards">
         <div class="box" id="zRef"><div class="num">1</div><h2>Image de référence</h2><p>La photo dont vous voulez copier le rendu. Facultatif.</p><div class="row"><button id="bRef2">Choisir la référence…</button></div><p class="got" id="refGot"></p></div>
-        <div class="box" id="zPh"><div class="num">2</div><h2>Photos à traiter</h2><p>Une ou plusieurs photos : elles iront dans le catalogue.</p><div class="row"><button id="bOpen2" class="pri">Choisir les photos…</button></div><p class="got"><button id="bDemo" class="ghost">Essayer avec une image de démonstration</button></p></div>
+        <div class="box" id="zPh"><div class="num">2</div><h2><span class="hmP">Photos ou vidéos à traiter</span><span class="hmV">Vidéos à monter</span></h2><p><span class="hmP">Une ou plusieurs : elles iront dans la bibliothèque.</span><span class="hmV">Une ou plusieurs vidéos : elles iront sur la ligne de montage.</span></p><div class="row"><button id="bOpen2" class="pri"><span class="hmP">Choisir des photos ou des vidéos…</span><span class="hmV">Choisir des vidéos…</span></button></div><p class="got"><button id="bDemo" class="ghost">Essayer avec une image de démonstration</button></p></div>
       </div>
-      <p>Photos JPEG, PNG ou TIFF 8 / 16 bits, et vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers dans chaque case.</p>
+      <p><span class="hmP">Photos JPEG, PNG ou TIFF 8 / 16 bits, et vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers dans chaque case.</span><span class="hmV">Vidéos MP4 ou MOV (y compris en log). Vous pouvez aussi glisser les fichiers ici.</span></p>
       <p class="priv">Tout le traitement est local : vos images ne quittent jamais cet appareil. L'exposition de vos photos est conservée.</p>
     </div></div>
     <div id="brushBar" hidden><b id="brN"></b><button id="brE" class="on" title="Peindre pour enlever l'effet">Gommer</button><button id="brR" title="Peindre pour remettre l'effet">Remettre</button>
@@ -503,6 +504,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
+  <p id="ver" style="margin:10px 0 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 36 (10 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -2243,7 +2245,7 @@ function buildUI(){
 }
 /* ---------- Messages ---------- */
 let toastT=0;
-function toast(msg,info){const t=$('#toast'),dg=document.querySelector('dialog[open]'),hp=dg||$('#viewer');if(t.parentNode!==hp)hp.appendChild(t);t.style.position=dg?'fixed':''; // une fenêtre ouverte (export, question) ne cache plus le message
+function toast(msg,info){toast.n=(toast.n||0)+1;const t=$('#toast'),dg=document.querySelector('dialog[open]'),hp=dg||$('#viewer');if(t.parentNode!==hp)hp.appendChild(t);t.style.position=dg?'fixed':''; // une fenêtre ouverte (export, question) ne cache plus le message
   t.textContent=msg;t.className=info?'info':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',info?4000:9000);}
 let askQ=Promise.resolve();
 function ask(o){ // petite fenêtre de question : confirmation (→ true / null) ou saisie d'un texte (→ texte / null). Les questions se suivent, jamais deux à la fois
@@ -2254,7 +2256,8 @@ function ask(o){ // petite fenêtre de question : confirmation (→ true / null)
     d.showModal();d.onclose=()=>{if(!d.open)end(null);};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();y.click();}};
     if(o.input!=null){i.focus();i.select();}else y.focus();});
   const p=askQ.then(run,run);askQ=p.catch(()=>{});return p;}
-function busy(txt,p){const b=$('#busy');if(txt==null){b.style.display='none';return;}b.style.display='flex';$('#busyT').textContent=txt;$('#busyP').value=p||0;}
+function busy(txt,p){const b=$('#busy');if(txt==null){b.style.display='none';return;}b.style.display='flex';$('#busyT').textContent=$('#busyT')._b=txt;$('#busyP').value=p||0;}
+const busyStep=t=>{const e=$('#busyT');if(e&&e._b&&$('#busy').style.display!=='none')e.textContent=e._b+t;}; // précise l'étape en cours, sans changer le message
 const prog=txt=>async p=>{busy(txt,p);await tick();};
 /* ---------- Image courante ---------- */
 function pvMax(){return Math.max(1024,Math.min(2048,Math.max(canvas.width,canvas.height)));}
@@ -2262,7 +2265,7 @@ function attach(img){ // crée l'aperçu GPU d'une image décodée
   const p=img.pvF||makePreview(img,pvMax());img._p=img.pvF?null:p;img.pvF=null;
   img.pv=Object.assign(mkSet(p.w,p.h,texFromFloat(p.w,p.h,p.f)),{k:p.k});img.full=null;img.lockG=1;return img;
 }
-const VSP=[]; // éléments vidéo de réserve, nés pendant un geste : Safari (Mac, iPad, iPhone) ne laisse démarrer le son tout seul, au changement de clip, que sur un élément né d'un toucher ou d'une touche. Ils resservent ensuite d'un clip à l'autre.
+const VSP=[],COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})(); // COARSE : écran tactile (iPad, iPhone) — mémoire comptée, choix de fichiers du système // éléments vidéo de réserve, nés pendant un geste : Safari (Mac, iPad, iPhone) ne laisse démarrer le son tout seul, au changement de clip, que sur un élément né d'un toucher ou d'une touche. Ils resservent ensuite d'un clip à l'autre.
 for(const n of ['click','keydown','touchend'])window.addEventListener(n,e=>{if(!e.isTrusted||VSP.length)return;try{const v=document.createElement('video');v.muted=true;VSP.push(v);}catch(x){}},true);
 try{if(/iPhone|iPod/.test(navigator.userAgent))document.documentElement.classList.add('iph');}catch(e){} // iPhone : champs en 16 px, sinon Safari zoome la page dès qu'on touche un champ
 for(const n of ['visibilitychange','pagehide'])(n==='pagehide'?window:document).addEventListener(n,()=>{if(n==='visibilitychange'&&!document.hidden)return;try{if(REC||XL)return;saveCur();if(MT.on)mtSave();keepNow();}catch(e){}}); // l'application passe à l'arrière-plan (iPad, iPhone) : tout est enregistré sur-le-champ
@@ -2335,7 +2338,7 @@ const pjBusy=()=>{if(REC||XL){toast('Un export est en cours : attendez sa fin ou
 function pjClose(){ // vide l'espace de travail (bibliothèque, image affichée, montage) ; rien n'est effacé du stockage
   openTk++;openIt=null;MT.back=null;clearTimeout(fullT);clearTimeout(keepT);clearTimeout(mtT);if(brush.mod)setBrush(null);
   pvQ.length=0;pvN=pvK=0;pvBarUI();pvMem.clear();AUC.clear();
-  MT.segs=[];MT.fx=[];MT.fs=-1;MT.hold=null;MT.k=-1;MT.hist=[];MT.hi=-1;
+  MT.segs=[];MT.fx=[];MT.fs=-1;MT.hold=null;MT.k=-1;MT.hist=[];MT.hi=-1;MT.err='';
   cat.length=0;catI=-1;strokes=[];release(cur);cur=null;state=clone(DEF);hist=[];hi=-1;syncUI();
   $('#drop').style.display='';for(const b of ['#bExport','#bBefore','#bSplit','#bZoom'])$(b).disabled=true;renderCat();mtRender();updHist();invalidate();}
 async function pjOpen(id,quiet){ // enregistre le projet en cours, puis ouvre l'autre
@@ -2417,7 +2420,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function pvPump(){if(pvRun)return;pvRun=true;await pause(600);
   while(pvQ.length){const it=pvQ.shift();
     try{if(!cat.includes(it))continue;
-      if(isVid(it)){if(!it.thumb&&!it.noThumb&&(it.file||it.fh||(it.path&&DESK))){const a=await vidUrlOf(it),u=await vidThumb(a.url);a.rv();if(u&&!it.thumb){it.thumb=u;renderCat();}else if(!u)it.noThumb=true;}continue;} // par son adresse : le fichier n'est jamais chargé en mémoire
+      if(isVid(it)){if(COARSE)for(let n=0;n<300&&(openIt||MT.busy);n++)await pause(100); // tablette, téléphone : jamais deux lecteurs vidéo au travail en même temps (la vignette attend la fin de l'ouverture en cours)
+        if(!it.thumb&&!it.noThumb&&(it.file||it.fh||(it.path&&DESK))){const a=await vidUrlOf(it),u=await vidThumb(a.url);a.rv();if(u&&!it.thumb){it.thumb=u;renderCat();}else if(!u)it.noThumb=true;}continue;} // par son adresse : le fichier n'est jamais chargé en mémoire
       const has=pvMem.has(it.id)||!!(await dbTx('files','readonly',s=>s.getKey('p'+it.id)).catch(()=>null));
       if(has&&it.thumb)continue;pvBarUI();
       while(cur&&cur.loading)await pause(250);
@@ -2464,7 +2468,7 @@ function vqWatch(c,now,md){const v=c.video;if(v.paused||REC||v.seeking||v.playba
 function vidLoop(c){const v=c.video;if(!v||cur!==c)return;const got=(now,md)=>{if(cur!==c||!c.video)return;
     if(md&&md.mediaTime!=null)vqWatch(c,now,md);
     if(md&&md.mediaTime!=null){if(c._pf!=null&&md.presentedFrames-c._pf===1&&v.playbackRate===1){const d=md.mediaTime-c._pm;if(d>.004&&d<.21){const a=c._fd||(c._fd=[]);a.push(d);if(a.length>15)a.shift();if(a.length>=5)c.fd=a.slice().sort((x,y)=>x-y)[a.length>>1];}}c._pf=md.presentedFrames;c._pm=md.mediaTime;}
-    if(!(REC&&REC.hq)&&vidDecode()){c.vNew=true;invalidate();}vidUI();vidLoop(c);};
+    if(!(REC&&REC.hq)&&vidDecode()){c.vNew=true;invalidate();if(!c._tl)vidThumbLate(c);}vidUI();vidLoop(c);};
   if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(got);else setTimeout(()=>{if(cur===c&&c.video){if(!v.paused){if(vidDecode()){c.vNew=true;invalidate();}}vidUI();vidLoop(c);}},33);}
 const fileUrl=p=>'file://'+p.split('/').map(encodeURIComponent).join('/'),vidDirect=it=>!!(DESK&&(it.conv||(it.path&&!it.file))); // application Mac : lecture directe sur le disque (it.conv : copie de travail lisible d'une vidéo que l'appareil ne décode pas)
 const vidUrlOf=async it=>{if(vidDirect(it))return {url:fileUrl(it.conv||it.path),rv:()=>{}};const u=URL.createObjectURL(await fileOf(it));return {url:u,rv:()=>URL.revokeObjectURL(u)};};
@@ -2475,8 +2479,10 @@ async function vidOpenIt(it,ok,tag){ // application Mac : la vidéo est lue dire
 async function openVideo(file,name,ok,tag){ // rend l'image mise en place, ou false si l'ouverture a été abandonnée (une autre a été demandée entre-temps)
   const v=VSP.pop()||document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
   let h=$('#vhold');if(!h){h=el('div');h.id='vhold';viewer.append(h);}h.append(v);const url=file.url||URL.createObjectURL(file);
-  try{await new Promise((res,rej)=>{const t=setTimeout(()=>rej(Object.assign(new Error('« '+name+' » met trop de temps à s\'ouvrir (disque lent ou débranché ?). Réessayez.'),{code:'timeout'})),40000);v.onloadedmetadata=()=>{clearTimeout(t);res();};v.onerror=()=>{clearTimeout(t);rej(new Error('« '+name+' » ne peut pas être lue sur cet appareil (format vidéo non pris en charge par le navigateur).'));};v.src=url;v.load();});
-    if(!v.videoWidth)throw new Error('« '+name+' » ne contient pas d\'image lisible.');}catch(e){v.onloadedmetadata=v.onerror=null;v.remove();URL.revokeObjectURL(url);throw e;}
+  busyStep(' — lecture du fichier');let kick=0;
+  try{await new Promise((res,rej)=>{if(COARSE)kick=setTimeout(()=>{busyStep(' — lecture du fichier, deuxième essai');try{const q=v.play();if(q&&q.catch)q.catch(()=>{});}catch(e){}},5000);const t=setTimeout(()=>rej(Object.assign(new Error('« '+name+' » met trop de temps à s\'ouvrir'+(COARSE?' : l\'appareil n\'arrive pas à la lire. Réessayez.':' (disque lent ou débranché ?). Réessayez.')),{code:'timeout'})),COARSE?25000:40000);v.onloadedmetadata=()=>{clearTimeout(t);res();};v.onerror=()=>{clearTimeout(t);rej(Object.assign(new Error('« '+name+' » ne peut pas être lue sur cet appareil (format vidéo non pris en charge par le navigateur).'),{mc:v.error&&v.error.code||0}));};v.src=url;v.load();});
+    if(!v.videoWidth)throw new Error('« '+name+' » ne contient pas d\'image lisible.');}catch(e){clearTimeout(kick);v.onloadedmetadata=v.onerror=null;try{v.pause();v.removeAttribute('src');v.load();}catch(x){}v.remove();URL.revokeObjectURL(url);throw e;}
+  clearTimeout(kick);
   if(ok&&!ok()){v.onloadedmetadata=v.onerror=null;try{v.removeAttribute('src');v.load();}catch(e){}v.remove();URL.revokeObjectURL(url);if(VSP.length<2)VSP.push(v);return false;}
   const vw=v.videoWidth,vh=v.videoHeight,[W,H]=vidPvSize(v);
   release(cur);
@@ -2492,12 +2498,16 @@ async function openVideo(file,name,ok,tag){ // rend l'image mise en place, ou fa
   for(const n of ['play','pause','volumechange'])on(n,vidUI);
   on('play',()=>{const r=shut.dir>0?shut.spd:1;if(v.playbackRate!==r)try{v.playbackRate=r;}catch(e){}if(VQ.lvl&&cur===img)vqApply(img);});
   on('pause',()=>{if(cur===img&&(img.vk||1)!==1)vqApply(img);});
-  vidLoop(img);try{await v.play();}catch(e){}
-  for(let i=0;i<40&&v.readyState<2&&img.video===v;i++)await new Promise(r=>setTimeout(r,50));
+  if(COARSE)on('play',()=>{clearTimeout(img._wd);if(v.readyState<2&&!REC)img._wd=setTimeout(()=>{if(img.video===v&&cur===img&&!v.paused&&v.readyState<2&&!REC)vidStuck(img);},9000);});
+  busyStep(' — préparation de l\'image');vidLoop(img);let pr=0;await Promise.race([v.play().then(()=>{pr=1;},()=>{pr=-1;}),pause(2500)]); // sur tablette, la mise en lecture peut rester sans réponse (lecture automatique refusée ou différée) : on n'attend pas indéfiniment
+  for(let i=0;i<(pr<0?12:40)&&v.readyState<2&&img.video===v;i++)await new Promise(r=>setTimeout(r,50)); // lecture refusée d'emblée : inutile d'attendre longtemps une image qui ne viendra qu'au premier ▶
   if(img.video!==v)return false; // image déjà remplacée pendant son ouverture
+  if(v.readyState<2&&!openVideo.told){openVideo.told=true;toast('L\'image de la vidéo apparaîtra dès que vous lancerez la lecture (▶).',true);}
   v.pause();try{v.currentTime=0;}catch(e){}v.muted=MT.muted;
-  vidDecode();updateViewUI();syncUI();invalidate();vidUI();probeFps(img);return img;
+  vidDecode();updateViewUI();syncUI();invalidate();vidUI();if(v.readyState>=2)probeFps(img);return img;
 }
+function vidThumbLate(c){const it=c.cid!=null?cat.find(x=>x.id===c.cid):c.it;if(c.cid!=null||it)c._tl=true;if(!it||it.thumb||!cat.includes(it))return; // la vidéo n'avait pas encore d'image à son ouverture : sa vignette est faite à la première image affichée
+  const u=vidThumbNow(c.video);if(u){it.thumb=u;it.noThumb=false;renderCat();keepSoon();}}
 function vidThumbNow(v){try{const c=document.createElement('canvas');c.height=152;c.width=Math.max(2,Math.round(152*v.videoWidth/v.videoHeight));c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);}catch(e){return null;}}
 async function vidThumb(url){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
   try{await new Promise((res,rej)=>{setTimeout(rej,8000);v.onloadeddata=res;v.onerror=rej;v.src=url;v.load();});
@@ -2591,13 +2601,16 @@ function vidWhy(s){
   if(K)return 'c\'est un fichier '+K+', un type que l\'application n\'ouvre pas directement.';
   if(s.novideo)return 'ce fichier ne contient pas d\'image (son seul).';
   const n=vidCodecName(s);return n?'elle est en '+n+', un format que cet appareil ne décode pas dans l\'application.':'son format n\'est pas pris en charge par cet appareil.';}
+async function vidStuck(img){if(img._st)return;img._st=true;const it=img.cid!=null?cat.find(c=>c.id===img.cid):img.it;let n='';
+  if(it){try{n=vidCodecName(await Promise.race([vidSniff(it),pause(4000).then(()=>({}))]))||'';}catch(e){}}
+  if(img.video&&cur===img&&img.video.readyState<2&&!img.video.paused)toast('« '+img.name+' » ne démarre pas'+(n?' (elle est en '+n+')':'')+'. Si l\'image n\'arrive toujours pas, cet appareil ne sait pas la lire.'+VID_HOW);else img._st=false;}
 const VID_HOW=' Convertissez-la d\'abord en MP4 (H.264 ou HEVC), par exemple avec DaVinci Resolve ou HandBrake.';
 function vidFail(it,e){return it.vfP||(it.vfP=vidFail0(it,e).finally(()=>{it.vfP=null;}));} // une seule explication à la fois par vidéo
 async function vidFail0(it,e){ // une vidéo refuse de s'ouvrir : on dit pourquoi ; l'application Mac propose une copie de travail lisible. Renvoie true si la copie est prête (on peut réessayer)
-  if(e&&e.code==='timeout'){toast(e.message);return false;}
-  if(!it.file&&!it.fh&&!it.path&&!it.conv&&(it.sz||0)>3e8){toast('« '+it.name+' » était trop lourde pour être gardée dans l\'application : ajoutez-la de nouveau (bouton « Ouvrir… »), ses réglages et son montage seront retrouvés.');return false;}
+  if(e&&e.code==='timeout'){let d='';if(COARSE){try{const n=vidCodecName(await Promise.race([vidSniff(it),pause(4000).then(()=>({}))]));d=' (fichier : '+(n||'format non reconnu')+(it.sz?', '+(it.sz>=1e9?(it.sz/1e9).toFixed(1).replace('.',',')+' Go':Math.max(1,Math.round(it.sz/1e6))+' Mo'):'')+')';}catch(x){}}toast(e.message+d);return false;}
+  if(!it.file&&!it.fh&&!it.path&&!it.conv&&(it.sz||0)>3e8){toast('« '+it.name+' » était trop lourde pour être gardée dans l\'application : ajoutez-la de nouveau (bouton « '+(MT.on?'＋ Vidéo':'Ouvrir…')+' »), ses réglages et son montage seront retrouvés.');return false;}
   if(it.conv&&DESK){let ok=false;try{ok=await DESK.fs.exists(it.conv);}catch(x){}if(!ok){it.conv='';keepSoon();}} // copie de travail supprimée entre-temps : on repart de l'original
-  const s=await vidSniff(it),why=vidWhy(s),say=t=>{toast('« '+it.name+' » ne s\'ouvre pas : '+why+(t||''));return false;};
+  const s=await vidSniff(it),why=vidWhy(s),say=t=>{toast('« '+it.name+' » ne s\'ouvre pas : '+why+(t||'')+(e&&e.mc?' (code '+e.mc+')':''));return false;};
   if(s.unread||s.novideo||s.unknown||it.conv)return say();
   if(s.incomplete)return say(' Recopiez-le depuis la carte ou le disque d\'origine.');
   if(s.raw)return say(' Exportez-la d\'abord en MP4 ou en ProRes depuis DaVinci Resolve ou le logiciel de la caméra.');
@@ -2788,7 +2801,7 @@ async function exportVideo(sink){
   try{const w=await sink.put(blob,nm,seq?null:originOf(catI>=0?cat[catI]:null));await sink.done();toast('Export terminé : '+w+' '+sink.where+'.',true);}catch(e){toast(e.message||String(e));}
 }
 /* ---------- Montage : une suite de clips (morceaux de vidéos), chacun avec son propre étalonnage ---------- */
-const MT={on:false,segs:[],fx:[],fs:-1,hold:null,k:-1,busy:false,uid:1,muted:false,zoom:1,hist:[],hi:-1,drag:false};
+const MT={on:false,segs:[],fx:[],fs:-1,hold:null,k:-1,busy:false,uid:1,muted:false,zoom:1,hist:[],hi:-1,drag:false,err:''};
 const FXMODS=[['base','Réglages de base'],['prism','Prisme'],['flick','Flicker'],['lens','Objectif'],['diff','Diffusion'],['glow','Glow'],['hal','Halation'],['film','Pellicule'],['grain','Grain'],['fin','Finitions'],['col','Étalonnage couleur'],['dmg','Usure du film'],['net','Netteté / clarté']];
 const FXN=Object.fromEntries(FXMODS),FXROW=(()=>{try{return matchMedia('(pointer:coarse)').matches?30:24;}catch(e){return 24;}})();let mtT=0,mtWant=null;
 const fmtT2=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),x=t-m*60;return m+':'+(x<9.95?'0':'')+x.toFixed(1);};
@@ -2857,7 +2870,7 @@ async function mtHistGo(d){const n=MT.hi+d;if(n<0||n>=MT.hist.length||MT.busy||R
 /* Forme du son de chaque vidéo, dessinée sous le clip */
 async function waveOf(it){if(it.wave!==undefined)return it.wave;it.wave=null;
   try{const had=!!it.file;if(DESK&&it.path&&!had){if(!it.sz){try{it.sz=(await DESK.fs.stat(it.path)).size||0;}catch(e){}}if(!it.sz||it.sz>25e7)return null;} // application Mac : la taille est lue sur le disque, une grosse vidéo n'est jamais chargée en mémoire pour son tracé sonore
-    const f=await fileOf(it);if(f.size>25e7){if(!had&&it.path&&DESK)it.file=null;return null;}
+    const f=await fileOf(it);if(f.size>(COARSE?6e7:25e7)){if(!had&&it.path&&DESK)it.file=null;return null;}
     const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new OC(1,2,44100),ab=await f.arrayBuffer();if(!had&&it.path&&DESK)it.file=null;
     const buf=await new Promise((res,rej)=>{const pr=ac.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej);});
     const d=buf.getChannelData(0),n=600,stp=Math.max(1,Math.floor(d.length/n)),pk=new Float32Array(n),jmp=Math.max(1,stp>>7);
@@ -2925,7 +2938,7 @@ function mtRender(){const tr=$('#mTrack'),tot=Math.max(.01,mtTotal());tr.textCon
     if(it){const cv=el('canvas');d.append(cv);requestAnimationFrame(()=>waveDraw(cv,it.wave,g.a,g.b));if(it.wave===undefined)waveOf(it).then(w=>{if(w&&MT.on&&!MT.drag)mtRender();});}
     const hl=el('i','hl'),hr=el('i','hr');d.append(hl,hr);mtClipDrag(d,g,hl,hr);tr.append(d);t0+=dur;});
   tr.classList.toggle('vide',!MT.segs.length);$('#mRuler').style.display=MT.segs.length?'':'none';mtRuler();mtFxRender();$('#mMute').textContent=MT.muted?'🔇':'🔊';
-  $('#mHint').textContent=MT.segs.length?'':'1. « ＋ Vidéo » pour ajouter vos vidéos (ou touchez une vidéo dans les médias).  2. Glissez dans la règle graduée pour vous déplacer ; tirez les bords d\'un clip pour le raccourcir.  3. Glissez une pastille d\'effet sur la ligne pour le poser en calque sur une durée.';mtHead();}
+  $('#mHint').classList.toggle('warn',!!MT.err);$('#mHint').textContent=MT.err?'Dernier essai — '+MT.err:MT.segs.length?'':'1. « ＋ Vidéo » pour ajouter vos vidéos (ou touchez une vidéo dans les médias).  2. Glissez dans la règle graduée pour vous déplacer ; tirez les bords d\'un clip pour le raccourcir.  3. Glissez une pastille d\'effet sur la ligne pour le poser en calque sur une durée.';mtHead();}
 function mtHead(){const h=$('#mHead'),g=MT.segs[MT.k];if(!h)return;if(!g||!cur||!cur.video){h.style.display='none';return;}
   const T=mtGlobal(),tot=Math.max(.01,mtTotal());h.style.display='';h.style.left=(100*T/tot)+'%';
   if(!MT.drag)$('#mTime').textContent=fmtT2(T)+' / '+fmtT2(tot);$('#mPlay').textContent=cur.video.paused?'▶':'❚❚';
@@ -2946,21 +2959,42 @@ function mtTick(){if(!MT.on||MT.busy||REC||MT.k<0||!cur||!cur.video)return;const
   if(!v.paused||v.ended){if(v.currentTime>=g.b-.03||v.ended){if(MT.k+1<MT.segs.length)mtLoad(MT.k+1,null,true,true);else v.pause();}else if(v.currentTime<g.a-.08)v.currentTime=g.a;}
   mtHead();}
 async function mtAddFrom(first){let n=0;for(let i=first;i<cat.length;i++)if(isVid(cat[i])){await mtAdd(i);n++;}if(!n)toast('Aucune vidéo dans les fichiers ajoutés : le montage accepte les vidéos MP4 ou MOV.');}
-async function mtAdd(i,at){const it=cat[i];if(!it)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}if(!isVid(it)){toast('Le montage accepte les vidéos pour l\'instant : touchez une vidéo dans les médias.');return;}
-  let dur=0;for(let pass=0;;pass++){let er=null;try{const u=await vidUrlOf(it),v=document.createElement('video');v.preload='metadata';v.muted=true;
-      try{await new Promise((res,rej)=>{setTimeout(()=>rej(Object.assign(new Error('« '+it.name+' » met trop de temps à s\'ouvrir (disque lent ou débranché ?). Réessayez.'),{code:'timeout'})),40000);v.onloadedmetadata=res;v.onerror=()=>rej(new Error('format'));v.src=u.url;});dur=v.videoWidth?v.duration:0;}finally{v.removeAttribute('src');v.load();u.rv();}}catch(e){er=e;}
-    if(dur>0&&isFinite(dur))break;if(pass||!(await vidFail(it,er))){if(pass)toast('« '+it.name+' » ne peut pas être lue sur cet appareil.');return;}}
-  mtFxSel(-1);mtKeep();if(at==null||at<0||at>MT.segs.length)at=MT.segs.length;
+async function mtAdd(i,at){const it=cat[i];if(!it)return false; // met une vidéo de la bibliothèque sur la ligne de montage ; rend true quand le clip est en place
+  if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return false;}if(!isVid(it)){toast('Le montage accepte les vidéos pour l\'instant : touchez une vidéo dans les médias.');return false;}
+  const prev=mtAdd.q||Promise.resolve();let free;mtAdd.q=new Promise(r=>{free=r;});await prev; // une vidéo à la fois : celles touchées à la suite s'ajoutent dans l'ordre
+  const n0=toast.n||0;let ok=false;
+  try{ok=await mtAdd1(it,at);}catch(e){console.error(e);toast(e.message||String(e));}
+  finally{if(ok)MT.err='';else if((toast.n||0)!==n0)MT.err=($('#toast').textContent||'').trim(); // la raison d'un échec reste lisible sous la ligne de montage
+    if(MT.on&&!MT.drag)mtRender();free();}
+  return ok;}
+async function mtAdd1(it,at){
+  for(let n=0;MT.busy&&n<900;n++)await pause(50); // un clip finit de s'ouvrir
+  if(!MT.on||REC||XL||MT.busy||!cat.includes(it))return false;
+  const here=()=>!!cur&&!!cur.video&&(cur.cid===it.id||(cur.cid==null&&cur.it===it))&&cur.video.duration>0&&isFinite(cur.video.duration); // cette vidéo est déjà à l'écran : rien à rouvrir
+  mtFxSel(-1);mtKeep();
+  if(!here()){
+    for(let pass=0;;pass++){let er=null,im=null;MT.busy=true;busy('Ajout de « '+it.name+' » au montage…',.3);
+      try{im=await vidOpenIt(it);}catch(e){er=e;console.error(e);}finally{MT.busy=false;busy(null);}
+      if(im&&cur===im)break;
+      if(!er){mtBack();return false;} // une autre ouverture a pris la suite
+      if(pass||!(await vidFail(it,er))){if(pass)toast(er.message||String(er));if(er.code!=='timeout')it.noMt=true;mtBack();return false;}}
+    cur.video.pause();cur.cid=it.id;it.noMt=false;
+    if(!here()){cur.cid=null;toast('« '+it.name+' » n\'indique pas sa durée : elle ne peut pas être montée telle quelle. Exportez-la d\'abord en MP4.');mtBack();return false;}}
+  const dur=cur.video.duration;if(at==null||at<0||at>MT.segs.length)at=MT.segs.length;
   MT.segs.splice(at,0,{id:MT.uid++,cid:it.id,a:0,b:dur,d:dur,state:sanitize(it.state)});if(MT.k>=at)MT.k++;
-  mtSave();await mtLoad(at,null,false);mtRender();renderCat();toast('Clip ajouté au montage ('+fmtT(dur)+').',true);}
+  cur.cid=it.id;mtSave();await mtLoad(at,null,false);mtRender();renderCat();
+  if(!(MT.k===at&&cur&&cur.video&&cur.cid===it.id))return false;
+  if(!it.thumb&&cur.video.readyState>=2){try{const u=vidThumbNow(cur.video);if(u){it.thumb=u;it.noThumb=false;renderCat();}}catch(e){}}
+  toast('Clip ajouté au montage ('+fmtT(dur)+').',true);return true;}
+function mtBack(){MT.after=null;if(MT.on&&MT.k>=0&&MT.segs[MT.k]&&(!cur||!cur.video||cur.cid!==MT.segs[MT.k].cid))mtLoad(MT.k,null,false,true);} // après un ajout manqué : le clip affiché avant redevient le clip courant
 function mtSet(on){if(on===MT.on)return;if(REC)return;
-  if(on){saveCur();if(brush.mod)setBrush(null);MT.back=catI>=0&&cat[catI]?cat[catI].id:null;MT.on=true;catI=-1;MT.hist=[];MT.hi=-1;MT.segs=MT.segs.filter(g=>cat.some(c=>c.id===g.cid));if(cur&&cur.video)cur.video.pause();}else{mtFxSel(-1);mtSave();const cid=cur?cur.cid:null,bk=MT.back;MT.back=null;if(cur&&cur.video){cur.video.pause();cur.video.loop=true;cur.cid=null;}MT.on=false;MT.k=-1;hist=[];hi=-1;
+  if(on){saveCur();if(brush.mod)setBrush(null);openTk++;openIt=null;clearTimeout(fullT);MT.back=catI>=0&&cat[catI]?cat[catI].id:null;MT.on=true;catI=-1;MT.hist=[];MT.hi=-1;MT.segs=MT.segs.filter(g=>cat.some(c=>c.id===g.cid));if(cur&&cur.video)cur.video.pause();}else{mtFxSel(-1);mtSave();const cid=cur?cur.cid:null,bk=MT.back;MT.back=null;if(cur&&cur.video){cur.video.pause();cur.video.loop=true;cur.cid=null;}MT.on=false;MT.k=-1;hist=[];hi=-1;
     let i=bk!=null?cat.findIndex(c=>c.id===bk):-1; // retour en Retouche : l'élément ouvert avant le montage (à défaut, la vidéo du clip affiché) est rouvert, rattaché à la bibliothèque — ses réglages s'enregistrent de nouveau
     if(i>=0&&cur&&cur.it===cat[i]){catI=i;state=cat[i].state?sanitize(cat[i].state):clone(DEF);histMute=true;syncUI();changed();histMute=false;histPush();}
     else{histPush();if(i<0&&cid!=null)i=cat.findIndex(c=>c.id===cid);if(i<0&&cat.length)i=0;if(i>=0)openCat(i);}}
   document.body.classList.toggle('mt',on);$('#mt').hidden=!on;$('#mdMt').classList.toggle('on',on);$('#mdPhoto').classList.toggle('on',!on);
   $('#binT').textContent=on?'Médias':'Bibliothèque';$('#cAddT').textContent=on?'Vidéos':'Photos';tileHint();
-  mtRender();renderCat();resize();updHist();nodeUI();if(on){if(MT.segs.length)mtLoad(0,null,false);else mtHistPush();}}
+  mtRender();renderCat();resize();updHist();nodeUI();if(on){if(MT.segs.length)mtLoad(0,null,false);else{mtHistPush();const i=cur&&cur.video&&cur.it?cat.indexOf(cur.it):-1;if(i>=0)mtAdd(i);}}} // ligne vide et vidéo déjà à l'écran : elle devient le premier clip, sans rien rouvrir
 /* Clic droit (ou bouton « ⋯ ») : les actions du clip, du calque ou de la ligne de montage */
 function mtMenu(e,what,arg){if(REC)return;const it=[];
   if(what==='clip'){const k=MT.segs.indexOf(arg);if(k<0)return;
@@ -2980,9 +3014,12 @@ function mtMenu(e,what,arg){if(REC)return;const it=[];
   window.ctxShow(e,it);}
 function mtInit(){
   $('#mdMt').onclick=()=>mtSet(true);$('#mdPhoto').onclick=()=>mtSet(false);
-  const need=()=>{if(MT.segs.length&&MT.k>=0&&cur&&cur.video)return false;toast('Ajoutez d\'abord une vidéo au montage avec « ＋ Vidéo ».');return true;};
+  const need=()=>{if(MT.segs.length&&MT.k>=0&&cur&&cur.video)return false;
+    toast(MT.segs.length?'Aucun clip n\'est affiché : touchez un clip sur la ligne de montage. Un clip marqué ⚠ a perdu sa vidéo : ajoutez-la de nouveau, ou retirez ce clip (appui long ou clic droit).':'La ligne de montage est vide : touchez « ＋ Vidéo », ou une vidéo dans les médias.');return true;};
   for(const b of ['#mPlay','#mCut','#mIn','#mOut','#mL','#mR','#mDel','#mFxAdd'])$(b).addEventListener('click',e=>{if(MT.busy){e.stopImmediatePropagation();const t=e.currentTarget;MT.after=()=>t.click();return;}if(need())e.stopImmediatePropagation();},true);
-  $('#mAdd').onclick=()=>pickPhotos();
+  $('#mAdd').onclick=()=>{const used=new Set(MT.segs.map(g=>g.cid)),left=cat.filter(c=>isVid(c)&&!used.has(c.id)&&!c.noMt&&!(!c.file&&!c.fh&&!c.path&&!c.conv&&(c.sz||0)>3e8)); // des vidéos déjà dans les médias ne sont pas encore montées : on les propose d'abord (rien à reprendre sur l'appareil)
+    if(!left.length||REC){pickPhotos();return;}const r=$('#mAdd').getBoundingClientRect();
+    window.ctxShow({preventDefault(){},clientX:r.left,clientY:r.bottom+4},[...left.slice(0,8).map(c=>['Ajouter « '+c.name+' »',()=>mtAdd(cat.indexOf(c))]),null,['Autre vidéo, depuis l\'appareil…',()=>pickPhotos()]]);};
   $('#mMute').onclick=()=>{MT.muted=!MT.muted;if(cur&&cur.video)cur.video.muted=MT.muted;$('#mMute').textContent=MT.muted?'🔇':'🔊';};
   $('#mPlay').onclick=()=>{const v=cur&&cur.video;if(!v||MT.k<0)return;if(v.paused){const g=MT.segs[MT.k];if(v.currentTime>=g.b-.05){if(MT.k+1<MT.segs.length){mtLoad(MT.k+1,null,true,true);return;}mtLoad(0,null,true,true);return;}v.play().catch(()=>{});}else v.pause();};
   $('#mCut').onclick=()=>{const g=MT.segs[MT.k],v=cur&&cur.video;if(!g||!v)return;const t=v.currentTime;if(t<g.a+.1||t>g.b-.1){toast('Placez la tête de lecture à l\'intérieur du clip, pas tout au début ni tout à la fin, puis coupez.');return;}
@@ -3043,7 +3080,7 @@ async function openCat(i){
     catI=k;strokes=[]; // l'élément ouvert et ses réglages changent ensemble : aucun enregistrement ne peut tomber entre les deux
     if(mk){it.mask=mk;mk.tA=mk.tB=null;cur.mask=mk;maskOf(cur);}
     state=it.state?sanitize(it.state):clone(DEF);hist=[];hi=-1;histMute=true;syncUI();changed();histMute=false;histPush();
-    if(!it.thumb){try{it.thumb=cur.video?vidThumbNow(cur.video):thumbFromPv(cur);}catch(e){}}
+    if(!it.thumb){try{it.thumb=cur.video?(cur.video.readyState>=2?vidThumbNow(cur.video):null):thumbFromPv(cur);}catch(e){}}
     renderCat();
   }finally{if(ok())openIt=null;}
 }
@@ -3113,22 +3150,25 @@ async function findOrigins(list){ // renseigne it.dir pour les photos de la list
   if(found)keepSoon();return found;
 }
 function addFiles(files,dir,handles,copy){ // dir/handles : photos venues d'un dossier ; on retient le dossier (export) et on relit le fichier sur place au lieu de le copier
-  const first=cat.length;let big='',re=null,nre=0;
+  const first=cat.length,reL=[];let big='',re=null,nre=0;
   files.forEach((f,i)=>{const fh=handles?handles[i]:null,pth=DESK&&DESK.pathFor?DESK.pathFor(f)||'':'';
     const old=cat.find(c=>!c.file&&!c.fh&&!c.path&&!c.conv&&c.name===f.name&&c.sz===f.size&&c.sz>3e8&&isVid(c)); // grosse vidéo déjà dans le projet, dont le fichier n'avait pas pu être gardé : on la retrouve avec ses réglages et ses clips, sans doublon
-    if(old){old.file=f;old.lm=f.lastModified;if(fh)old.fh=fh;if(pth)old.path=pth;if(dir)old.dir=dir;re=re||old;nre++;return;}
+    if(old){old.file=f;old.lm=f.lastModified;if(fh)old.fh=fh;if(pth)old.path=pth;if(dir)old.dir=dir;old.noMt=false;reL.push(old);re=re||old;nre++;return;}
     const it={id:++uid,file:f,name:f.name,thumb:null,state:null,sel:false,dir:dir||null,fh,sz:f.size,lm:f.lastModified,path:pth};cat.push(it);
     if((!fh||copy)&&!it.path&&!(isVid(f)&&f.size>3e8))dbTx('files','readwrite',s=>s.put({id:it.id,file:f})).catch(dbFail);else if(!fh&&!it.path&&!big)big=f.name;
     thumbQ=thumbQ.then(()=>thumbOf(f)).then(u=>{if(u&&!it.thumb){it.thumb=u;renderCat();}}).catch(()=>{});});
   renderCat();
   if(cat.length>first){if(MT.on)mtAddFrom(first);else openCat(first);pvQueue(cat.slice(MT.on?first:first+1));}
-  else if(re){if(!MT.on)openCat(cat.indexOf(re));else if(MT.k<0&&MT.segs.length)mtLoad(0,null,false);else mtRender();}
+  else if(re&&!MT.on)openCat(cat.indexOf(re));
+  if(re&&MT.on){for(const g of MT.segs)if(reL.some(o=>o.id===g.cid))mtKo.delete(g);const free=reL.filter(o=>!MT.segs.some(g=>g.cid===o.id)); // vidéos retrouvées qui ne sont sur aucun clip : choisies en Montage, elles vont sur la ligne
+    if(free.length)for(const o of free)mtAdd(cat.indexOf(o));else if(cat.length===first){if(MT.k<0&&MT.segs.length)mtLoad(0,null,false);else mtRender();}}
   if(nre)toast(nre>1?nre+' vidéos retrouvées, avec leurs réglages et leur montage.':'« '+re.name+' » retrouvée, avec ses réglages et son montage.',true);
   else if(big)toast('« '+big+' » est trop lourde pour être gardée dans l\'application : à la prochaine ouverture, ajoutez-la de nouveau, ses réglages et son montage seront retrouvés.',true);
   if(DESK&&!dir)(async()=>{for(const it of cat.slice(first))await deskLocate(it);})();
   if(!DESK&&!dir&&rootH)rootOK(false).then(ok=>{if(ok)findOrigins(cat.slice(first)).then(()=>renderCat());}).catch(()=>{});
 }
 async function pickPhotos(){ // sélecteur de fichiers qui garde le lien vers chaque fichier quand le navigateur le permet
+  if(COARSE)try{$('#fOpen').accept=MT.on?'video/*':'image/*,video/*';}catch(e){} // tablette, téléphone : en Montage, le choix du système ne montre que les vidéos
   if(DESK&&DESK.pathFor){$('#fOpen').click();return;}
   if(DESK&&DESKMAC){try{const ps=await deskChooseFiles();if(ps.length)deskAddPaths(ps);}catch(e){deskErr(e);}return;}
   if(window.showOpenFilePicker){try{const hs=await window.showOpenFilePicker({multiple:true,id:'s8vsrc',types:[{description:'Photos',accept:{'image/*':['.jpg','.jpeg','.png','.tif','.tiff'],'video/*':'.mp4,.mov,.m4v,.webm,.mkv,.avi,.mts,.m2ts,.mxf,.3gp,.mpg,.mpeg,.wmv,.nev,.braw,.r3d'.split(',')}}]});
@@ -3491,7 +3531,7 @@ function bindIO(){
   $('#vMute').onclick=()=>{const v=cur&&cur.video;if(v){v.muted=!v.muted;MT.muted=v.muted;vidUI();}};
   $('#vStop').onclick=()=>{if(REC){REC.cancel=true;if(REC.stop)REC.stop();}};
   {const sk=$('#vSeek');sk.addEventListener('input',()=>{const v=cur&&cur.video;vidUI.drag=true;if(v&&v.duration)v.currentTime=+sk.value*v.duration;});sk.addEventListener('change',()=>{vidUI.drag=false;});}
-  try{if(matchMedia('(pointer:coarse)').matches)fo.accept='image/*,video/*';}catch(e){}
+  if(COARSE)fo.accept='image/*,video/*';
   {const g=$('#grip'),m=$('#main');let on=false;try{const v=localStorage.getItem('s8v.vh');if(v)m.style.setProperty('--vh',v);}catch(e){}
     g.addEventListener('pointerdown',e=>{on=true;g.setPointerCapture(e.pointerId);});
     g.addEventListener('pointermove',e=>{if(!on)return;const r=m.getBoundingClientRect(),h=Math.round(Math.min(r.height-150,Math.max(140,e.clientY-r.top-9)))+'px';m.style.setProperty('--vh',h);resize();});
