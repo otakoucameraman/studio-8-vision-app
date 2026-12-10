@@ -62,6 +62,9 @@ select{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--r
   display:flex;align-items:center;justify-content:center;cursor:ew-resize;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.6);touch-action:none}
 #curtain .tg{position:absolute;top:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:3px;white-space:nowrap}
 #curtain .tg.a{right:10px}#curtain .tg.b{left:10px}
+#vbar{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:6px 10px;border-radius:12px;background:rgba(18,18,18,.82);border:1px solid var(--line2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;z-index:3}
+#vbar[hidden]{display:none}#vbar button{border-radius:8px;padding:5px 10px;min-width:34px}#vbar button[hidden],#vbar input[hidden]{display:none}#vSeek{width:min(46vw,340px);accent-color:var(--acc)}#vTime{font-variant-numeric:tabular-nums;color:var(--tx2);white-space:nowrap}#vMsg{color:var(--acc2);white-space:nowrap}#vMsg:empty{display:none}
+#vhold{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}#vhold video{width:2px;height:2px}
 #hud{position:absolute;left:10px;bottom:10px;font-size:11.5px;color:var(--tx2);background:rgba(0,0,0,.55);padding:3px 8px;border-radius:4px;max-width:calc(100% - 20px);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:2}
 #hud:empty{display:none}
@@ -251,6 +254,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
     <div id="bcur"></div>
     <div id="curtain"><span class="tg b">Avant</span><span class="tg a">Après</span><div class="ln"></div><div class="hd" title="Glisser">⇆</div></div>
     <div id="flag">Original</div>
+    <div id="vbar" hidden><button id="vPlay" title="Lecture / pause">▶</button><input type="range" id="vSeek" min="0" max="1" step="0.0005" value="0" aria-label="Position dans la vidéo"><span id="vTime">0:00</span><button id="vMute" title="Son">🔇</button><span id="vMsg"></span><button id="vStop" hidden>Arrêter</button><button id="vSave" class="pri" hidden>Enregistrer la vidéo</button></div>
     <div id="hud"></div>
     <div id="toast" role="status"></div><div id="ctx" role="menu"></div>
     <div id="busy"><div class="b"><div class="t" id="busyT">Traitement…</div><progress id="busyP" max="1" value="0"></progress></div></div>
@@ -300,7 +304,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   </div>
   <div class="acts"><button id="preClose">Fermer</button></div>
 </dialog>
-<input type="file" id="fOpen" accept=".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff" multiple hidden>
+<input type="file" id="fOpen" accept=".jpg,.jpeg,.png,.tif,.tiff,.mp4,.mov,.m4v,image/jpeg,image/png,image/tiff,video/mp4,video/quicktime" multiple hidden>
 <input type="file" id="fBatch" accept=".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff" multiple hidden>
 <input type="file" id="fLook" accept=".json,application/json" hidden>
 <input type="file" id="fRef" accept=".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff" hidden>
@@ -704,6 +708,18 @@ const LENSES=[
  {id:'cr_fishc',b:"Créatifs",n:"Fisheye circulaire",v:{vig:1,shape:.25,ca:.45,dist:1,edge:.4,veil:.1}}
 ].sort((x,y)=>LBRANDS.indexOf(x.b)-LBRANDS.indexOf(y.b));
 const STREAKC={bleu:[.22,.5,1],ambre:[1,.58,.18],blanc:[.8,.86,1],rose:[1,.32,.62],vert:[.28,1,.55]};
+/* Vidéo : profil d'enregistrement -> image linéaire Rec.709 (mêmes formules que le plugin DaVinci) */
+const M2020=[1.660491,-.587641,-.07285,-.12455,1.1329,-.008349,-.018151,-.100579,1.11873];
+const VCAMS=[['std','Standard — vidéo normale (Rec.709, téléphone)',0,null],['g24','Rec.709 gamma 2.4 — déjà étalonnée',1,null],
+ ['alog','Apple Log — iPhone',14,M2020],['nlog','Nikon N-Log',2,M2020],
+ ['slog3c','Sony S-Log3 · S-Gamut3.Cine',3,[1.626947,-.540139,-.086809,-.178516,1.417941,-.239425,-.044436,-.19592,1.240356]],['slog3','Sony S-Log3 · S-Gamut3',3,[1.877915,-.794169,-.083746,-.176807,1.351,-.174193,-.026201,-.148422,1.174623]],
+ ['clog2','Canon Log 2 · Cinema Gamut',4,[1.923861,-.798761,-.125101,-.204311,1.495899,-.291588,-.023685,-.420127,1.443812]],['clog3','Canon Log 3 · Cinema Gamut',5,[1.923861,-.798761,-.125101,-.204311,1.495899,-.291588,-.023685,-.420127,1.443812]],
+ ['vlog','Panasonic V-Log',6,[1.806576,-.695697,-.110879,-.17009,1.305955,-.135865,-.025206,-.154468,1.179674]],['flog','Fujifilm F-Log',7,M2020],['flog2','Fujifilm F-Log2',8,M2020],
+ ['logc3','ARRI LogC3',9,[1.617523,-.537287,-.080237,-.070573,1.334613,-.26404,-.021102,-.226954,1.248056]],['logc4','ARRI LogC4',10,[1.893123,-.780882,-.112242,-.2057,1.340257,-.134557,-.012706,-.152185,1.164891]],
+ ['l3g10','RED Log3G10',11,[1.981976,-.900432,-.081544,-.178143,1.500468,-.322325,-.101796,-.535263,1.637059]],['bmd5','Blackmagic Film Gen 5',12,[1.56855,-.522836,-.045714,-.086379,1.344918,-.258539,-.05201,-.249116,1.301127]],
+ ['dlog','DJI D-Log',13,[1.674723,-.579789,-.094934,-.098088,1.333984,-.235896,-.040967,-.242984,1.283951]],['dvi','DaVinci Intermediate',15,[1.898615,-.792176,-.106439,-.168949,1.488976,-.320027,-.121539,-.315676,1.437215]]];
+const VCAM_BY={};VCAMS.forEach(c=>{VCAM_BY[c[0]]=c;const m=c[3]||[1,0,0,0,1,0,0,0,1];c[4]=[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];});
+const isVid=f=>!!f&&(/^video\//.test(f.type||'')||/\.(mp4|mov|m4v|webm)$/i.test(f.name||''));
 const GRAIN_FMT=[['8','8 mm',380],['16','16 mm',700],['35','35 mm',1500],['120','Moyen format 120',2800],['45','Plan-film 4×5',5000]];
 
 /* État par défaut */
@@ -719,6 +735,7 @@ const DEF={
  net:{on:false,amt:.4,rad:1,clar:0,g:1},
  zone:{on:false,x:.5,y:.4,size:.18,ratio:1.3,soft:.35,lens:1,diff:.5,grain:0},
  col:{on:true,st:0,sg:0,sl:0,mt:0,mg:0,ml:0,ht:0,hg:0,hl:0,ssat:0,hsat:0,fam:'R',...Object.fromEntries([...'ROYGCBM'].flatMap(k=>[['h'+k,0],['s'+k,0],['l'+k,0]])),g:1},
+ vid:{on:true,cam:'std',ev:0,roll:.5},
  dmg:{on:false,dust:.3,hair:.15,scr:.2,leak:0,edge:0,edgeCol:'noir',age:0,seed:1,g:1},
  ref:{on:false,amt:1,tone:1,col:1,sig:null,name:''}
 };
@@ -755,8 +772,9 @@ function merge(base,over){const o=clone(base);for(const k in over||{}){if(o[k]&&
 function sanitize(s){ // valide un état chargé depuis un fichier
   const o=clone(DEF);if(!s||typeof s!=='object')return o;
   if(typeof s.lock==='boolean')o.lock=s.lock;
-  for(const m of ['lens','diff','glow','hal','film','grain','fin','net','col','zone','dmg','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
+  for(const m of ['lens','diff','glow','hal','film','grain','fin','net','col','zone','dmg','vid','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
     for(const k in o[m]){const v=src[k],d=DEF[m][k];if(typeof v!==typeof d)continue;if(typeof v==='number'&&!isFinite(v))continue;o[m][k]=v;}}
+  if(!VCAM_BY[o.vid.cam])o.vid.cam='std';
   if(!STOCK_BY[o.film.stock])o.film.stock=DEF.film.stock;
   if(!LENSES.some(l=>l.id===o.lens.preset))o.lens.preset='perso';if(!STREAKC[o.lens.streakCol])o.lens.streakCol='bleu';
   if(!PRINT_BY[o.film.print])o.film.print='none';
@@ -830,6 +848,28 @@ vec3 lensSample(vec2 uv){
   return col*uCoat;
 }`;
 const FS_LENS=G_LENS+`void main(){o=wr(lensSample(vUV));}`;
+const FS_VDEC=`uniform sampler2D uTex;uniform int uCv;uniform mat3 uM;uniform float uRoll,uVGain;
+float dl(float x){
+  if(uCv==0)return x<=.04045?x/12.92:pow((x+.055)/1.055,2.4);
+  if(uCv==1)return pow(max(x,0.),2.4);
+  if(uCv==2){float v=x*1023.;return v<452.?pow(v/650.,3.)-.0075:exp((v-619.)/150.);}
+  if(uCv==3){float v=x*1023.;return v>=171.2102946929?pow(10.,(v-420.)/261.5)*.19-.01:(v-95.)*.01125/(171.2102946929-95.);}
+  if(uCv==4){float sg=x<.092864125?-1.:1.;return sg*(pow(10.,sg*(x-.092864125)/.24136077)-1.)/87.099375*.9;}
+  if(uCv==5){if(x<.097465473)return -(pow(10.,(.12783901-x)/.36726845)-1.)/14.98325*.9;if(x<=.15277891)return (x-.12512219)/1.9754798*.9;return (pow(10.,(x-.12240537)/.36726845)-1.)/14.98325*.9;}
+  if(uCv==6)return x<.181?(x-.125)/5.6:pow(10.,(x-.598206)/.241514)-.00873;
+  if(uCv==7)return x>=.100537775223865?(pow(10.,(x-.790453)/.344676)-.009468)/.555556:(x-.092864)/8.735631;
+  if(uCv==8)return x>=.100686685370811?(pow(10.,(x-.384316)/.245281)-.064829)/5.555556:(x-.092864)/8.799461;
+  if(uCv==9)return x>5.367655*.010591+.092809?(pow(10.,(x-.385537)/.247190)-.052272)/5.555556:(x-.092809)/5.367655;
+  if(uCv==10){float a=(262144.-16.)/117.45,b=(1023.-95.)/1023.,c=95./1023.;return (pow(2.,14.*(x-c)/b+6.)-64.)/a;}
+  if(uCv==11)return x<0.?x/15.1927-.01:(pow(10.,x/.224282)-1.)/155.975327-.01;
+  if(uCv==12)return x<8.283605932402494*.005+.09246575342465753?(x-.09246575342465753)/8.283605932402494:exp((x-.5300133392291939)/.08692876065491224)-.005494072432257808;
+  if(uCv==13)return x<=.14?(x-.0929)/6.025:(pow(10.,3.89616*x-2.27752)-.0108)/.9892;
+  if(uCv==14){float pt=47.28711236*(.01+.05641088)*(.01+.05641088);return x>=pt?pow(2.,(x-.69336945)/.08550479)-.00964052:sqrt(max(x,0.)/47.28711236)-.05641088;}
+  if(uCv==15)return x>.02740668?pow(2.,x/.07329248-7.)-.0075:x/10.44426855;
+  return x;}
+void main(){vec3 e=texture(uTex,vUV).rgb,c=vec3(dl(e.r),dl(e.g),dl(e.b));
+  if(uCv>1){c=max(uM*c,0.)*uVGain;float k=mix(.8,.3,uRoll);c=mix(c,k+(1.-k)*(1.-exp(-(c-k)/(1.-k))),step(k,c));} // log : on garde l'exposition jusqu'au genou, puis les hautes lumières s'arrondissent
+  o=wr(max(c,0.));}`;
 const FS_DOWN=`uniform sampler2D uTex;uniform vec2 uTexel;
 void main(){vec3 s=rd(uTex,vUV+uTexel*vec2(-1.,-1.))+rd(uTex,vUV+uTexel*vec2(1.,-1.))+rd(uTex,vUV+uTexel*vec2(-1.,1.))+rd(uTex,vUV+uTexel);o=wr(s*.25);}`;
 const FS_DOWNX=`uniform sampler2D uTex;uniform vec2 uTexel;
@@ -1120,7 +1160,7 @@ function initGL(canvas){
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.PACK_ALIGNMENT,1);
   GLX.dummy=mkTex(gl.RGBA8,1,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   PR.lens=mkProg(FS_LENS);PR.down=mkProg(FS_DOWN);PR.downx=mkProg(FS_DOWNX);PR.extract=mkProg(FS_EXTRACT);
-  PR.gauss=mkProg(FS_GAUSS);PR.mix=mkProg(FS_MIX);PR.main=mkProg(FS_MAIN);
+  PR.vdec=mkProg(FS_VDEC);PR.gauss=mkProg(FS_GAUSS);PR.mix=mkProg(FS_MIX);PR.main=mkProg(FS_MAIN);
   return true;
 }
 /* Jeux de travail : une texture source (linéaire, demi-flottant) + ses tampons intermédiaires */
@@ -1517,6 +1557,8 @@ const pct=v=>Math.round(v*100)+'',sgn=v=>(v>0?'+':'')+Math.round(v*100),ev=v=>(v
 const R=(k,l,min,max,step,f)=>({k,l,min,max,step:step||.01,f:f||pct});
 const G=()=>R('g','Dosage global du groupe',0,1);
 const MODS=[
+ {id:'vid',t:'Source vidéo',c:[{k:'cam',l:'Caméra / profil d\'enregistrement',type:'sel',opts:()=>VCAMS.map(c=>[c[0],c[1]])},
+   R('ev','Exposition de la source (log)',-2,2,.05,v=>(v>0?'+':'')+v.toFixed(2)+' IL'),R('roll','Douceur des hautes lumières (log)',0,1)]},
  {id:'ref',t:'Référence',c:[{k:'sig',type:'refpick'},R('amt','Force',0,1.5),R('tone','Tons (noirs, blancs)',0,1),R('col','Couleur (dominantes, saturation)',0,1)]},
  {id:'lens',t:'Objectif',c:[
    {k:'preset',type:'lens',set:v=>{if(v!=='perso')Object.assign(state.lens,lensV(v));}},
@@ -1591,6 +1633,7 @@ function buildUI(){
     sw.type='checkbox';sw.title='Activer / désactiver';rs.title='Réinitialiser ce module';
     hd.append(chev,h2,rs,sw);sec.append(hd);
     const body=el('div','body');sec.append(body);
+    if(M.id==='vid'){syncers.push(()=>{sec.style.display=cur&&cur.video?'':'none';});body.append(el('div','hint','Choisissez le profil dans lequel la vidéo a été filmée. « Standard » ne touche à rien. Un profil log est converti en image normale avant la pellicule.'));}
     hd.addEventListener('click',e=>{if(e.target===sw||e.target===rs)return;sec.classList.toggle('open');saveOpen();invalidate();});
     sw.addEventListener('change',()=>{state[M.id].on=sw.checked;sec.classList.toggle('off',!sw.checked);changed();});
     rs.addEventListener('click',()=>{const on=state[M.id].on;state[M.id]=clone(DEF[M.id]);state[M.id].on=on;syncUI();changed();});
@@ -1684,7 +1727,7 @@ function attach(img){ // crée l'aperçu GPU d'une image décodée
   const p=img.pvF||makePreview(img,pvMax());img._p=img.pvF?null:p;img.pvF=null;
   img.pv=Object.assign(mkSet(p.w,p.h,texFromFloat(p.w,p.h,p.f)),{k:p.k});img.full=null;img.lockG=1;return img;
 }
-function release(img){if(!img)return;if(img.mask&&img.mask.tA){gl.deleteTexture(img.mask.tA);gl.deleteTexture(img.mask.tB);img.mask.tA=img.mask.tB=null;}if(img.full&&img.full!==img.pv)freeSet(img.full);freeSet(img.pv);img.pv=img.full=null;img.data=null;img._p=null;}
+function release(img){if(!img)return;if(img.video){try{img.video.pause();img.video.removeAttribute('src');img.video.load();img.video.remove();URL.revokeObjectURL(img.url);gl.deleteTexture(img.vtex);if(img.aCtx)img.aCtx.close();}catch(e){}img.video=null;$('#vbar').hidden=true;}if(img.mask&&img.mask.tA){gl.deleteTexture(img.mask.tA);gl.deleteTexture(img.mask.tB);img.mask.tA=img.mask.tB=null;}if(img.full&&img.full!==img.pv)freeSet(img.full);freeSet(img.pv);img.pv=img.full=null;img.data=null;img._p=null;}
 function setImage(img){
   release(cur);cur=attach(img);view.mode='fit';view.cx=view.cy=.5;dirty=true;
   $('#drop').style.display='none';for(const b of ['#bExport','#bBefore','#bSplit','#bZoom'])$(b).disabled=false;
@@ -1726,7 +1769,7 @@ function dbFail(e){console.warn(e);if(!dbWarn){dbWarn=true;toast('La bibliothèq
 function keepSoon(){clearTimeout(keepT);keepT=setTimeout(()=>{dbTx('meta','readwrite',s=>{cat.forEach((c,i)=>s.put(Object.assign({id:c.id,name:c.name,thumb:c.thumb,state:c.state,sel:c.sel,ord:i,sz:c.sz||0,lm:c.lm||0,path:c.path||''},c.dir?{dir:c.dir}:null,c.fh?{fh:c.fh}:null)));}).catch(dbFail);try{localStorage.setItem('s8v.last',catI>=0&&cat[catI]?String(cat[catI].id):'');}catch(e){}},400);}
 async function fileOf(it){
   if(!it.file){const r=await dbTx('files','readonly',s=>s.get(it.id)).catch(()=>null);if(r&&r.file)it.file=r.file;}
-  if(!it.file&&it.path&&DESK){try{const u=await DESK.fs.readFile(it.path);it.file=new File([u],it.name,{type:/\.png$/i.test(it.name)?'image/png':/\.tiff?$/i.test(it.name)?'image/tiff':'image/jpeg'});}
+  if(!it.file&&it.path&&DESK){try{const u=await DESK.fs.readFile(it.path);it.file=new File([u],it.name,{type:/\.png$/i.test(it.name)?'image/png':/\.tiff?$/i.test(it.name)?'image/tiff':/\.mov$/i.test(it.name)?'video/quicktime':/\.(mp4|m4v)$/i.test(it.name)?'video/mp4':'image/jpeg'});}
     catch(e){const m=String(e&&e.message||e);throw new Error(/^EFBIG/.test(m)?'« '+it.name+' » est trop volumineux pour être lu directement : glissez ce fichier dans l\'application.':/^EPERM/.test(m)?'L\'accès aux fichiers n\'est pas autorisé : acceptez la demande d\'autorisation de l\'application.':'Lecture de « '+it.name+' » impossible : '+m);}}
   if(!it.file&&it.fh){let p=await it.fh.queryPermission({mode:'read'});if(p!=='granted')p=await it.fh.requestPermission({mode:'read'}).catch(()=>'denied');
     if(p!=='granted')throw new Error('Cliquez sur la vignette et autorisez l\'accès au dossier pour rouvrir « '+it.name+' ».');
@@ -1756,6 +1799,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function pvPump(){if(pvRun)return;pvRun=true;await pause(600);
   while(pvQ.length){const it=pvQ.shift();
     try{if(!cat.includes(it))continue;
+      if(isVid(it)){if(!it.thumb&&(it.file||(it.path&&DESK))){const had=!!it.file,u=await vidThumb(await fileOf(it));if(u&&!it.thumb){it.thumb=u;renderCat();}if(!had&&it.path&&DESK&&it!==cat[catI])it.file=null;}continue;}
       const has=pvMem.has(it.id)||!!(await dbTx('files','readonly',s=>s.getKey('p'+it.id)).catch(()=>null));
       if(has&&it.thumb)continue;pvBarUI();
       while(cur&&cur.loading)await pause(250);
@@ -1770,6 +1814,71 @@ async function pvPump(){if(pvRun)return;pvRun=true;await pause(600);
   }
   pvRun=false;pvN=pvK=0;pvBarUI();}
 /* Aperçus enregistrés (comme dans Lightroom) : rouvrir une photo est immédiat ; le fichier complet n'est relu qu'ensuite, en arrière-plan, pour le 100 % et l'export */
+/* ---------- Vidéo : chaque image lue passe par la même chaîne que les photos ---------- */
+let REC=null;
+function vidDecode(){const c=cur;if(!c||!c.video||c.video.readyState<2)return false;
+  gl.bindTexture(gl.TEXTURE_2D,c.vtex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c.video);
+  const cam=state.vid.on?VCAM_BY[state.vid.cam]||VCAMS[0]:VCAMS[0];
+  pass(PR.vdec,c.pv.rts.get('vsrc'),{uTex:c.vtex,uCv:cam[2],uM:cam[4],uRoll:state.vid.roll,uVGain:Math.pow(2,state.vid.ev)});return true;}
+const fmtT=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');};
+function vidUI(){const c=cur;if(!c||!c.video)return;const v=c.video,d=v.duration||0;
+  $('#vPlay').textContent=v.paused?'▶':'❚❚';$('#vMute').textContent=v.muted?'🔇':'🔊';if(!vidUI.drag)$('#vSeek').value=d?v.currentTime/d:0;$('#vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(d);
+  if(REC)$('#vMsg').textContent='Export '+Math.round(100*(d?v.currentTime/d:0))+' % — gardez l\'application à l\'écran';}
+function vidLoop(c){const v=c.video;if(!v||cur!==c)return;const got=()=>{if(cur!==c||!c.video)return;if(vidDecode()){c.vNew=true;invalidate();}vidUI();vidLoop(c);};
+  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(got);else setTimeout(()=>{if(cur===c&&c.video){if(!v.paused){if(vidDecode()){c.vNew=true;invalidate();}}vidUI();vidLoop(c);}},33);}
+async function openVideo(file,name){
+  const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
+  let h=$('#vhold');if(!h){h=el('div');h.id='vhold';viewer.append(h);}h.append(v);const url=URL.createObjectURL(file);
+  try{await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('« '+name+' » met trop de temps à s\'ouvrir.')),25000);v.onloadedmetadata=()=>{clearTimeout(t);res();};v.onerror=()=>{clearTimeout(t);rej(new Error('« '+name+' » ne peut pas être lue sur cet appareil (format vidéo non pris en charge par le navigateur).'));};v.src=url;v.load();});
+    if(!v.videoWidth)throw new Error('« '+name+' » ne contient pas d\'image lisible.');}catch(e){v.remove();URL.revokeObjectURL(url);throw e;}
+  const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,1920/Math.max(vw,vh)),W=Math.max(2,Math.round(vw*k/2)*2),H=Math.max(2,Math.round(vh*k/2)*2);
+  release(cur);
+  const img={W,H,name,video:v,url,isVideo:true,space:'srgb',fmt:'vidéo '+vw+'×'+vh,bits:8,dpi:72,data:null,icc:null,note:'',lockG:1,full:null,lite:false};
+  img.pv=Object.assign(mkSet(W,H,null),{k:1});img.pv.src=rt(img.pv,'vsrc',W,H).tex;
+  img.vtex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,img.vtex);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+  cur=img;view.mode='fit';view.cx=view.cy=.5;dirty=true;
+  $('#drop').style.display='none';for(const b of ['#bExport','#bBefore','#bSplit','#bZoom'])$(b).disabled=false;
+  $('#vbar').hidden=false;$('#vSave').hidden=true;$('#vMsg').textContent='';
+  v.addEventListener('seeked',()=>{if(cur===img&&vidDecode()){img.vNew=true;invalidate();}vidUI();});
+  for(const n of ['play','pause','volumechange'])v.addEventListener(n,vidUI);
+  vidLoop(img);try{await v.play();}catch(e){}
+  for(let i=0;i<40&&v.readyState<2;i++)await new Promise(r=>setTimeout(r,50));
+  vidDecode();updateViewUI();invalidate();vidUI();
+}
+function vidThumbNow(v){try{const c=document.createElement('canvas');c.height=152;c.width=Math.max(2,Math.round(152*v.videoWidth/v.videoHeight));c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);}catch(e){return null;}}
+async function vidThumb(file){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';const url=URL.createObjectURL(file);
+  try{await new Promise((res,rej)=>{setTimeout(rej,8000);v.onloadeddata=res;v.onerror=rej;v.src=url;v.load();});
+    await new Promise(res=>{setTimeout(res,3000);v.onseeked=res;v.currentTime=Math.min(.5,(v.duration||1)/2);});return vidThumbNow(v);}catch(e){return null;}finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url);}}
+async function exportVideo(sink){
+  const c=cur,v=c.video;$('#dlg').close();
+  if(!window.MediaRecorder||!canvas.captureStream){toast('Cet appareil ne sait pas enregistrer une vidéo depuis le navigateur : mettez le système ou le navigateur à jour.');return;}
+  const mime=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;}});
+  if(!mime){toast('Aucun format d\'enregistrement vidéo n\'est disponible sur cet appareil.');return;}
+  const wasMuted=v.muted;let rec,parts=[],ok=false;
+  try{v.pause();view.split=false;view.before=false;if(brush.mod)$('#brX').click();updateViewUI();
+    REC={c,cancel:false};canvas.width=c.W;canvas.height=c.H;
+    const stream=canvas.captureStream(30);
+    try{if(!c.aCtx){const AC=window.AudioContext||window.webkitAudioContext;c.aCtx=new AC();c.aSrc=c.aCtx.createMediaElementSource(v);c.aDst=c.aCtx.createMediaStreamDestination();c.aGain=c.aCtx.createGain();c.aSrc.connect(c.aDst);c.aSrc.connect(c.aGain);c.aGain.connect(c.aCtx.destination);}
+      await c.aCtx.resume();c.aGain.gain.value=0;c.aDst.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){console.warn('son',e);}
+    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.round(Math.min(40e6,Math.max(6e6,c.W*c.H*8)))});
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data);};const stopped=new Promise(r=>{rec.onstop=r;});
+    $('#vStop').hidden=false;$('#vSave').hidden=true;$('#vPlay').hidden=$('#vSeek').hidden=$('#vMute').hidden=true;
+    v.loop=false;v.muted=false;
+    await new Promise(r=>{const t=setTimeout(r,4000);v.addEventListener('seeked',()=>{clearTimeout(t);r();},{once:true});v.currentTime=0;});
+    vidDecode();dirty=true;frame();rec.start(1000);
+    const end=new Promise(r=>{REC.stop=r;v.addEventListener('ended',r,{once:true});});
+    await v.play();await end;await new Promise(r=>setTimeout(r,250));
+    rec.stop();await stopped;ok=!REC.cancel;
+  }catch(e){console.error(e);toast('Export vidéo impossible : '+(e.message||e));try{if(rec&&rec.state!=='inactive')rec.stop();}catch(x){}}
+  finally{v.pause();v.loop=true;v.muted=wasMuted;if(c.aGain)c.aGain.gain.value=1;REC=null;$('#vStop').hidden=true;$('#vPlay').hidden=$('#vSeek').hidden=$('#vMute').hidden=false;$('#vMsg').textContent='';resize();dirty=true;invalidate();vidUI();}
+  if(!ok||!parts.length){if(!ok)toast('Export arrêté.',true);return;}
+  const type=mime.split(';')[0],nm=baseName(c.name)+(safeName(XS.suf)||'_S8V')+(type==='video/mp4'?'.mp4':'.webm'),blob=new Blob(parts,{type});
+  const file=new File([blob],nm,{type});
+  if(!DESK&&navigator.canShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[file]})){ // téléphone : la feuille de partage permet « Enregistrer la vidéo » dans Photos
+    const b=$('#vSave');b.hidden=false;b.onclick=async()=>{try{await navigator.share({files:[file]});}catch(e){if(e&&e.name==='AbortError')return;try{await sink.put(blob,nm,null);await sink.done();}catch(x){toast(x.message||String(x));}}};
+    toast('Vidéo prête. Touchez « Enregistrer la vidéo ».',true);return;}
+  try{const w=await sink.put(blob,nm,originOf(catI>=0?cat[catI]:null));await sink.done();toast('Export terminé : '+w+' '+sink.where+'.',true);}catch(e){toast(e.message||String(e));}
+}
 const pvMem=new Map();let fullT=0,openTk=0;
 function pvEncode(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d'),im=x.createImageData(p.w,p.h),d=im.data,f=p.f;
   for(let i=0,o=0;i<f.length;i+=3,o+=4){d[o]=Math.pow(Math.min(Math.max(f[i],0),1),1/2.2)*255+.5;d[o+1]=Math.pow(Math.min(Math.max(f[i+1],0),1),1/2.2)*255+.5;d[o+2]=Math.pow(Math.min(Math.max(f[i+2],0),1),1/2.2)*255+.5;d[o+3]=255;}
@@ -1781,7 +1890,7 @@ async function pvSave(it,img){const p=img._p;img._p=null;if(!p||!it)return;try{c
     const rec={id:'p'+it.id,blob,w:p.w,h:p.h,k:p.k,meta:{W:img.W,H:img.H,space:img.space,dpi:img.dpi,bits:img.bits,fmt:img.fmt}};
     pvMem.set(it.id,rec);if(pvMem.size>60)pvMem.delete(pvMem.keys().next().value);dbTx('files','readwrite',s=>s.put(rec)).catch(()=>{});}catch(e){console.warn(e);}}
 async function ensureFull(silent){ // relit le fichier complet de la photo affichée si elle a été ouverte par son aperçu
-  const img=cur,it=cat[catI];if(!img)return false;if(img.data)return true;if(!it)return false;if(img.loading)return img.loading;
+  const img=cur,it=cat[catI];if(!img)return false;if(img.data||img.video)return true;if(!it)return false;if(img.loading)return img.loading;
   img.loading=(async()=>{const file=await fileOf(it),label='Chargement de '+it.name+'…';if(!silent){busy(label,0);await tick();}
     const full=await decodeFile(file,silent?async()=>{}:prog(label));
     if(full.W!==img.W||full.H!==img.H){pvMem.delete(it.id);dbTx('files','readwrite',s=>s.delete('p'+it.id)).catch(()=>{});throw new Error('Le fichier « '+it.name+' » a changé depuis son ajout : rouvrez-le.');}
@@ -1792,18 +1901,20 @@ async function ensureFull(silent){ // relit le fichier complet de la photo affic
   try{return await img.loading;}finally{img.loading=null;if(!silent)busy(null);}}
 async function openCat(i){
   if(i===catI||!cat[i])return;saveCur();const it=cat[i],tk=++openTk;clearTimeout(fullT);
-  let rec=pvMem.get(it.id),lite=false;if(!rec){try{rec=await dbTx('files','readonly',s=>s.get('p'+it.id));}catch(e){}}
+  if(isVid(it)){try{busy('Ouverture de '+it.name+'…',.3);await openVideo(await fileOf(it),it.name);}catch(e){console.error(e);toast(e.message||String(e));renderCat();return;}finally{busy(null);}
+    if(tk!==openTk)return;}
+  let rec=isVid(it)?null:pvMem.get(it.id),lite=isVid(it);if(!rec&&!lite){try{rec=await dbTx('files','readonly',s=>s.get('p'+it.id));}catch(e){}}
   if(rec&&rec.blob&&rec.meta){try{const f=await pvDecode(rec);if(tk!==openTk)return;
       setImage(Object.assign({data:null,icc:null,name:it.name,note:'',lite:true,pvF:{w:rec.w,h:rec.h,k:rec.k,f}},rec.meta));lite=true;pvMem.set(it.id,rec);}catch(e){console.warn(e);}}
   if(tk!==openTk)return;
   if(!lite){try{await fileOf(it);}catch(e){toast(e.message);return;}await openFile(it.file);if(cur&&cur.name===it.name)pvSave(it,cur);}
-  else fullT=setTimeout(()=>{if(tk===openTk)ensureFull(true).catch(e=>console.warn(e));},900);
+  else if(!cur.video)fullT=setTimeout(()=>{if(tk===openTk)ensureFull(true).catch(e=>console.warn(e));},900);
   if(!cur||cur.name!==it.name){renderCat();return;}
   catI=i;strokes=[];
   if(!it.mask){try{const r=await dbTx('files','readonly',s=>s.get('m'+it.id));if(r&&r.A)it.mask={w:r.w,h:r.h,A:r.A,B:r.B};}catch(e){}}
   if(it.mask){it.mask.tA=it.mask.tB=null;cur.mask=it.mask;maskOf(cur);}
   state=it.state?sanitize(it.state):clone(DEF);hist=[];hi=-1;histMute=true;syncUI();changed();histMute=false;histPush();
-  if(!it.thumb){try{it.thumb=thumbFromPv(cur);}catch(e){}}
+  if(!it.thumb){try{it.thumb=cur.video?vidThumbNow(cur.video):thumbFromPv(cur);}catch(e){}}
   renderCat();
 }
 let thumbQ=Promise.resolve();
@@ -1814,7 +1925,7 @@ const originOf=c=>!c?null:DESK?(c.path?c.path.replace(/\/[^/]*$/,''):null):c.dir
 async function osa(lines){const r=await DESK.childProcess.exec('osascript '+lines.map(l=>'-e '+shq(l)).join(' '),{timeout:900000});
   if(r.code!==0){if(/-128|cancel|annul/i.test(r.stderr))return null;throw new Error(r.stderr.trim()||'Fenêtre de choix indisponible.');}return r.stdout.replace(/\n+$/,'');}
 async function deskAddFolder(d){
-  const ps=(await DESK.fs.readdir(d)).filter(e=>e.isFile&&e.name[0]!=='.'&&/\.(jpe?g|png|tiff?)$/i.test(e.name)).map(e=>e.name).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>d+'/'+n);
+  const ps=(await DESK.fs.readdir(d)).filter(e=>e.isFile&&e.name[0]!=='.'&&/\.(jpe?g|png|tiff?|mp4|mov|m4v)$/i.test(e.name)).map(e=>e.name).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>d+'/'+n);
   if(!ps.length){toast('Aucune photo JPEG, PNG ou TIFF directement dans le dossier « '+d.split('/').pop()+' ».');return;}deskAddPaths(ps);toast(ps.length+' photo(s) ajoutée(s) depuis « '+d.split('/').pop()+' ».',true);}
 async function deskChooseFolder(prompt){if(DESK.chooseFolder)return DESK.chooseFolder(prompt);const p=await osa(['tell current application to activate','POSIX path of (choose folder with prompt "'+prompt+'")']);return p?p.replace(/\/$/,''):null;}
 async function deskChooseFiles(){if(DESK.chooseFiles)return DESK.chooseFiles();const p=await osa(['tell current application to activate','set fs to choose file with prompt "Choisissez les photos" of type {"public.image"} with multiple selections allowed','set out to ""','repeat with f in fs','set out to out & POSIX path of f & linefeed','end repeat','return out']);return p?p.split('\n').filter(Boolean):[];}
@@ -1874,7 +1985,7 @@ async function findOrigins(list){ // renseigne it.dir pour les photos de la list
 function addFiles(files,dir,handles,copy){ // dir/handles : photos venues d'un dossier ; on retient le dossier (export) et on relit le fichier sur place au lieu de le copier
   const first=cat.length;
   files.forEach((f,i)=>{const fh=handles?handles[i]:null,it={id:++uid,file:f,name:f.name,thumb:null,state:null,sel:false,dir:dir||null,fh,sz:f.size,lm:f.lastModified,path:DESK&&DESK.pathFor?DESK.pathFor(f)||'':''};cat.push(it);
-    if((!fh||copy)&&!it.path)dbTx('files','readwrite',s=>s.put({id:it.id,file:f})).catch(dbFail);
+    if((!fh||copy)&&!it.path&&!(isVid(f)&&f.size>3e8))dbTx('files','readwrite',s=>s.put({id:it.id,file:f})).catch(dbFail);
     thumbQ=thumbQ.then(()=>thumbOf(f)).then(u=>{if(u&&!it.thumb){it.thumb=u;renderCat();}}).catch(()=>{});});
   renderCat();openCat(first);pvQueue(cat.slice(first+1));
   if(DESK&&!dir)(async()=>{for(const it of cat.slice(first))await deskLocate(it);})();
@@ -1882,12 +1993,12 @@ function addFiles(files,dir,handles,copy){ // dir/handles : photos venues d'un d
 }
 async function pickPhotos(){ // sélecteur de fichiers qui garde le lien vers chaque fichier quand le navigateur le permet
   if(DESK&&DESKMAC){try{const ps=await deskChooseFiles();if(ps.length)deskAddPaths(ps);}catch(e){deskErr(e);}return;}
-  if(window.showOpenFilePicker){try{const hs=await window.showOpenFilePicker({multiple:true,id:'s8vsrc',types:[{description:'Photos',accept:{'image/*':['.jpg','.jpeg','.png','.tif','.tiff']}}]});
+  if(window.showOpenFilePicker){try{const hs=await window.showOpenFilePicker({multiple:true,id:'s8vsrc',types:[{description:'Photos',accept:{'image/*':['.jpg','.jpeg','.png','.tif','.tiff'],'video/*':['.mp4','.mov','.m4v']}}]});
       const fs=await Promise.all(hs.map(h=>h.getFile()));if(fs.length)addFiles(fs,null,hs,true);return;}catch(e){if(e&&e.name==='AbortError')return;}}
   $('#fOpen').click();
 }
 async function addDir(d){
-  const fs=[];try{for await(const [name,h] of d.entries()){if(h.kind==='file'&&/\.(jpe?g|png|tiff?)$/i.test(name)&&name[0]!=='.')fs.push([await h.getFile(),h]);}}catch(e){toast('Lecture du dossier impossible : '+(e.message||e));return;}
+  const fs=[];try{for await(const [name,h] of d.entries()){if(h.kind==='file'&&/\.(jpe?g|png|tiff?|mp4|mov|m4v)$/i.test(name)&&name[0]!=='.')fs.push([await h.getFile(),h]);}}catch(e){toast('Lecture du dossier impossible : '+(e.message||e));return;}
   if(!fs.length){toast('Aucune photo JPEG, PNG ou TIFF directement dans le dossier « '+d.name+' ».');return;}
   fs.sort((a,b)=>a[0].name.localeCompare(b[0].name,undefined,{numeric:true}));
   addFiles(fs.map(x=>x[0]),d,fs.map(x=>x[1]));toast(fs.length+' photo(s) ajoutée(s) depuis le dossier « '+d.name+' ». L\'export peut les renvoyer dans ce dossier.',true);
@@ -1895,10 +2006,10 @@ async function addDir(d){
 
 /* ---------- Rendu de la vue ---------- */
 function invalidate(){if(!raf)raf=requestAnimationFrame(frame);}
-function resize(){const d=Math.min(window.devicePixelRatio||1,2),w=Math.max(2,Math.round(viewer.clientWidth*d)),h=Math.max(2,Math.round(viewer.clientHeight*d));
+function resize(){if(REC)return;const d=Math.min(window.devicePixelRatio||1,2),w=Math.max(2,Math.round(viewer.clientWidth*d)),h=Math.max(2,Math.round(viewer.clientHeight*d));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}invalidate();}
 function viewRect(){ // rectangle de l'image dans le canvas (pixels, origine en haut à gauche)
-  const cw=canvas.width,ch=canvas.height,W=cur.W,H=cur.H;let z;
+  const cw=canvas.width,ch=canvas.height,W=cur.W,H=cur.H;let z;if(REC)return {x:0,y:0,dw:cw,dh:ch,z:1};
   if(view.mode==='fit'){z=Math.min((cw-24)/W,(ch-24)/H,1);view.cx=view.cy=.5;}else z=view.z;
   const dw=W*z,dh=H*z;
   if(dw<=cw)view.cx=.5;else view.cx=Math.min(1-cw/2/dw,Math.max(cw/2/dw,view.cx));
@@ -1909,9 +2020,13 @@ function frame(){
   raf=0;if(!gl)return;
   if(!cur){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.047,.047,.047,1);gl.clear(gl.COLOR_BUFFER_BIT);return;}
   try{
+    if(REC&&cur!==REC.c){REC.cancel=true;if(REC.stop)REC.stop();}
+    if(cur.video&&dirty)vidDecode();
     if(dirty)cur.refU=null;
     const S=resolve(state,cur);
     if(dirty){prepare(cur.pv,S);applyRef(cur,S,state);const m=state.lock?lockGamma(cur.pv,S):{g:1};cur.lockG=m.g;cur.lockM=m;dirty=false;cur.fullDirty=true;}
+    else if(cur.vNew)prepare(cur.pv,S);
+    cur.vNew=false;
     let set=cur.pv;
     if(view.mode==='100'&&cur.pv.k!==1){
       if(!cur.full&&!cur.data){if(!cur.loading)ensureFull(false).then(()=>invalidate(),e=>{view.mode='fit';updateViewUI();toast(e.message||String(e));});}
@@ -1921,7 +2036,7 @@ function frame(){
     const r=viewRect(),cw=canvas.width,ch=canvas.height,gy=ch-r.y-r.dh;
     const msel=[[0,0,0,0],[0,0,0,0]];if(brush.mod&&$('#brV').checked){const q=MCH[brush.mod];msel[q[0]][q[1]]=1;}
     const sx=view.split?Math.round(view.splitX*cw):-1;
-    draw(set,S,null,[0,0,cw,ch],{uA:[1/r.dw,-1/r.dh],uB:[-r.x/r.dw,1+gy/r.dh],uBypass:view.before?1:0,uMSelA:msel[0],uMSelB:msel[1],uZShow:state.zone.on&&document.querySelector('.mod[data-id=zone]').classList.contains('open')?1:0,uSplit:sx,uLockG:cur.lockG,uGrainRes:Math.max(r.dw,r.dh),uDither:1});
+    draw(set,S,null,[0,0,cw,ch],Object.assign({uA:[1/r.dw,-1/r.dh],uB:[-r.x/r.dw,1+gy/r.dh],uBypass:view.before?1:0,uMSelA:msel[0],uMSelB:msel[1],uZShow:state.zone.on&&document.querySelector('.mod[data-id=zone]').classList.contains('open')?1:0,uSplit:sx,uLockG:cur.lockG,uGrainRes:Math.max(r.dw,r.dh),uDither:1},cur.video?{uSeed:11+Math.floor(cur.video.currentTime*24)%4096,uDmSeed:S.U.uDmSeed+Math.floor(cur.video.currentTime*24)*.731}:null,REC?{uZShow:0,uSplit:-1,uBypass:0,uMSelA:[0,0,0,0],uMSelB:[0,0,0,0]}:null));
     hud(r);
   }catch(e){console.error(e);toast(e.message||String(e));}
 }
@@ -2076,7 +2191,7 @@ async function mkSink(n,dirs){
 async function doExport(){
   saveCur();let list=null;
   if(XS.what==='cur'){if(!cur){toast('Aucune photo ouverte.');return;}}
-  else{list=cat.filter(c=>XS.what==='all'||c.sel);if(!list.length){toast(XS.what==='sel'?'Cochez d\'abord des photos dans la bibliothèque.':'La bibliothèque est vide.');return;}}
+  else{list=cat.filter(c=>XS.what==='all'||c.sel);const nv=list.filter(isVid).length;if(nv){list=list.filter(c=>!isVid(c));toast(nv+' vidéo(s) laissée(s) de côté : une vidéo s\'exporte une par une, en l\'ouvrant puis « Exporter ».');if(!list.length)return;}if(!list.length){toast(XS.what==='sel'?'Cochez d\'abord des photos dans la bibliothèque.':'La bibliothèque est vide.');return;}}
   let sink;try{
     if(XS.dest==='orig'&&DESK){const L=list||(catI>=0&&cat[catI]?[cat[catI]]:[]);if(L.some(c=>!c.path)){busy('Recherche des photos sur cet ordinateur…',.3);await tick();for(const c of L)await deskLocate(c);busy(null);
         const miss=L.filter(c=>!c.path);if(miss.length){const d=await deskChooseFolder('Dossier d\'origine introuvable pour '+(miss.length>1?miss.length+' photos (dont « '+miss[0].name+' »)':'« '+miss[0].name+' »')+'. Indiquez le dossier qui les contient :').catch(()=>null);
@@ -2087,7 +2202,7 @@ async function doExport(){
           try{await pickRoot();}catch(e){if(e&&e.name==='AbortError')return;rootH=null;}}
         if(rootH&&await rootOK(true))await findOrigins(L);}}
     sink=await mkSink(list?list.length:1,list?list.map(originOf):[originOf(catI>=0?cat[catI]:null)]);if(list)for(const c of list){await fileOf(c);if(!c.mask){const r=await dbTx('files','readonly',s=>s.get('m'+c.id)).catch(()=>null);if(r&&r.A)c.mask={w:r.w,h:r.h,A:r.A,B:r.B};}}}catch(e){toast(e.message||String(e));return;}
-  if(list)await runBatch(list.map(c=>({file:c.file,state:c.state||clone(state),mask:c.mask,dir:originOf(c)})),sink);else await exportCurrent(sink);
+  if(list)await runBatch(list.map(c=>({file:c.file,state:c.state||clone(state),mask:c.mask,dir:originOf(c)})),sink);else if(cur&&cur.video)await exportVideo(sink);else await exportCurrent(sink);
 }
 async function exportCurrent(sink){
   if(!cur)return;$('#dlg').close();
@@ -2133,6 +2248,10 @@ function bindIO(){
     catch(e){console.error(e);toast(e.message||String(e));}
     finally{busy(null);}};
   $('#bOpen').onclick=$('#bOpen2').onclick=()=>pickPhotos();
+  $('#vPlay').onclick=()=>{const v=cur&&cur.video;if(v){if(v.paused)v.play().catch(()=>{});else v.pause();}};
+  $('#vMute').onclick=()=>{const v=cur&&cur.video;if(v){v.muted=!v.muted;vidUI();}};
+  $('#vStop').onclick=()=>{if(REC){REC.cancel=true;if(REC.stop)REC.stop();}};
+  {const sk=$('#vSeek');sk.addEventListener('input',()=>{const v=cur&&cur.video;vidUI.drag=true;if(v&&v.duration)v.currentTime=+sk.value*v.duration;});sk.addEventListener('change',()=>{vidUI.drag=false;});}
   fo.onchange=()=>{const f=[...fo.files];fo.value='';if(f.length)addFiles(f);};
   $('#cAdd').onclick=()=>pickPhotos();
   $('#cRoot').onclick=async()=>{
@@ -2186,7 +2305,7 @@ function bindIO(){
   $('#xSub').onchange=e=>{XS.sub=e.target.checked;xSync();};$('#xSubN').oninput=e=>{XS.subN=e.target.value;xSync();};
   $('#cDir').onclick=async()=>{
     if(DESK&&DESKMAC){try{const d=await deskChooseFolder('Choisissez le dossier de photos à ajouter');if(!d)return;
-        const ps=(await DESK.fs.readdir(d)).filter(e=>e.isFile&&e.name[0]!=='.'&&/\.(jpe?g|png|tiff?)$/i.test(e.name)).map(e=>e.name).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>d+'/'+n);
+        const ps=(await DESK.fs.readdir(d)).filter(e=>e.isFile&&e.name[0]!=='.'&&/\.(jpe?g|png|tiff?|mp4|mov|m4v)$/i.test(e.name)).map(e=>e.name).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>d+'/'+n);
         if(!ps.length){toast('Aucune photo JPEG, PNG ou TIFF directement dans ce dossier.');return;}deskAddPaths(ps);toast(ps.length+' photo(s) ajoutée(s) depuis « '+d.split('/').pop()+' ».',true);}catch(e){deskErr(e);}return;}
     if(!canDir){toast('Ce navigateur ne permet pas d\'ouvrir un dossier. Utilisez Chrome ou Edge sur ordinateur.');return;}
     try{await addDir(await window.showDirectoryPicker({mode:'readwrite',id:'s8vsrc'}));}
