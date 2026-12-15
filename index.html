@@ -388,6 +388,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   <div id="tools"><div class="grp">
     <button id="bOpen" class="pri">Ouvrir…</button>
     <button id="bExport" disabled>Exporter…</button>
+    <button id="bShow" hidden title="Montre où le dernier export a été enregistré">📂 Voir l'export</button>
     <button id="bBack" class="pri" hidden title="Enregistre la photo réglée à la place du fichier reçu : Capture One ou Photoshop la reprennent aussitôt.">↩ Renvoyer</button>
     <button id="bUndo" title="Annuler (Cmd/Ctrl + Z)" disabled>↶<span class="tx"> Annuler</span></button>
     <button id="bRedo" title="Rétablir (Cmd/Ctrl + Maj + Z)" disabled>↷<span class="tx"> Rétablir</span></button>
@@ -522,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 40 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 41 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -1977,7 +1978,19 @@ async function download(blob,name,direct){
   const d=await claudeDl();
   if(d){try{await d.save({filename:name,data:blob});}catch(e){throw new Error(e&&e.code==='declined'?'Enregistrement annulé.':'Enregistrement impossible dans cette vue ('+((e&&e.code)||'inconnu')+'). Ouvrez la page dans un navigateur sur ordinateur.');}return;}
   if(!direct){let f=null;try{f=new File([blob],name,{type:blob.type||'application/octet-stream'});}catch(e){}if(f&&shareCan([f])){shareOffer([f]);return;}}
+  if(DESK&&DESK.fs&&DESK.pathFor){await deskWrite('~/Downloads',blob,name);return;} // application Mac : écrit directement dans Téléchargements, pour pouvoir le montrer ensuite
   saveLink(blob,name);}
+/* Dernier export : « 📂 Voir l'export » le montre dans le Finder (application Mac) ou rappelle où il est parti */
+let LASTX=null;
+function xDone(path){LASTX={path};const b=$('#bShow');if(b)b.hidden=false;}
+async function deskWrite(dir,blob,name){const d=name.lastIndexOf('.'),a=d>0?name.slice(0,d):name,x=d>0?name.slice(d):'';let m=name,i=2;
+  while(await DESK.fs.exists(dir+'/'+m))m=a+'_'+(i++)+x;
+  const C=4<<20,p=dir+'/'+m,rd=async o=>new Uint8Array(await blob.slice(o,o+C).arrayBuffer());await DESK.fs.writeFile(p,await rd(0));
+  for(let o=C;o<blob.size;o+=C){busy('Écriture de '+m+'…',o/blob.size);await DESK.fs.appendFile(p,await rd(o));}busy(null);xDone(p);return m;}
+async function xShow(){if(!LASTX)return;
+  if(LASTX.path&&DESK&&DESK.childProcess&&DESKMAC){const p=LASTX.path.replace(/^~\//,'');const q=s=>'"'+s.replace(/(["\\$`])/g,'\\$1')+'"';
+    const r=await DESK.childProcess.exec('open -R '+(LASTX.path.startsWith('~/')?'"$HOME"/'+q(p):q(LASTX.path)));if(!r.code)return;}
+  toast(LASTX.path?'Dernier export : '+LASTX.path.replace(/\//g,' / ').replace(/^~ \/ /,'dossier personnel / ').replace(' / Downloads / ',' / Téléchargements / '):LASTX.where,true);}
 
 /* ============================================================ Interface ============================================================ */
 const $=s=>document.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
@@ -2292,7 +2305,7 @@ function buildUI(){
 }
 /* ---------- Messages ---------- */
 let toastT=0;
-function toast(msg,info){toast.n=(toast.n||0)+1;const t=$('#toast'),dg=document.querySelector('dialog[open]'),hp=dg||$('#viewer');if(t.parentNode!==hp)hp.appendChild(t);t.style.position=dg?'fixed':''; // une fenêtre ouverte (export, question) ne cache plus le message
+function toast(msg,info){toast.n=(toast.n||0)+1;if(/^Export terminé/.test(String(msg))){if(!LASTX||!LASTX.path||!DESK)LASTX={where:String(msg).replace(/^Export terminé : /,'Dernier export : ')};else LASTX.where=msg;const b=$('#bShow');if(b)b.hidden=false;}const t=$('#toast'),dg=document.querySelector('dialog[open]'),hp=dg||$('#viewer');if(t.parentNode!==hp)hp.appendChild(t);t.style.position=dg?'fixed':''; // une fenêtre ouverte (export, question) ne cache plus le message
   t.textContent=msg;t.className=info?'info':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',info?4000:9000);}
 let askQ=Promise.resolve();
 function ask(o){ // petite fenêtre de question : confirmation (→ true / null) ou saisie d'un texte (→ texte / null). Les questions se suivent, jamais deux à la fois
@@ -3544,7 +3557,7 @@ async function mkSink(n,dirs,direct){
     if(XS.dest==='orig'&&!(dirs||[]).some(Boolean))throw new Error('Ces photos n\'ont pas été retrouvées sur cet ordinateur. Ajoutez-les avec « ＋ Ajouter des photos » ou « ＋ Ajouter un dossier », puis réessayez.');
     const wr=async(dir,b,s)=>{const [a,x]=split(s);let m=s,i=2;while(await DESK.fs.exists(dir+'/'+m))m=a+'_'+(i++)+x;
       const C=4<<20,p=dir+'/'+m,rd=async o=>new Uint8Array(await b.slice(o,o+C).arrayBuffer());await DESK.fs.writeFile(p,await rd(0));
-      for(let o=C;o<b.size;o+=C){busy('Écriture de '+m+'…',o/b.size);await DESK.fs.appendFile(p,await rd(o));}busy(null);return m;};
+      for(let o=C;o<b.size;o+=C){busy('Écriture de '+m+'…',o/b.size);await DESK.fs.appendFile(p,await rd(o));}busy(null);xDone(p);return m;};
     return {get where(){return (base?'dans le dossier « '+base.split('/').pop()+' »':'dans le dossier d\'origine')+(sub?' (sous-dossier « '+sub+' »)':'')+(fb?' ; '+fb+' photo(s) non retrouvée(s) envoyée(s) dans les téléchargements':'');},async done(){},
       async put(b,s,d){const dir=base||d;if(!dir){fb++;s=uniq(s);await download(b,s);return s;}const dd=sub?dir+'/'+sub:dir;if(sub)await DESK.fs.mkdir(dd,{recursive:true});return wr(dd,b,s);}};
   }
@@ -3790,7 +3803,7 @@ function main(){
     if(SH.files.length){later();toast('L\'affichage est interrompu. Enregistrez d\'abord les fichiers en attente (bouton « Enregistrer », en bas de l\'image), puis touchez « ⟳ Recharger », en haut.');return;}
     ask({title:'Affichage interrompu',text:'L\'appareil a repris la mémoire graphique de l\'application (cela arrive après un long passage en arrière-plan, ou avec de très grandes images). Vos réglages sont enregistrés : rechargez pour continuer.',ok:'Recharger',cancel:'Plus tard'})
       .then(v=>{if(v){again();return;}later();toast('L\'affichage est interrompu : touchez « ⟳ Recharger », en haut, pour continuer.');});});
-  bindView();renderCat();deskInit().then(restoreCat,restoreCat).then(rtReady,rtReady);webInit();$('#bBack').onclick=rtSend;
+  bindView();renderCat();deskInit().then(restoreCat,restoreCat).then(rtReady,rtReady);webInit();$('#bBack').onclick=rtSend;$('#bShow').onclick=xShow;
   window.__lab={get state(){return state;},set state(s){state=sanitize(s);syncUI();changed();},get cur(){return cur;},GLX,setImage,decodeFile,renderFull,resolve,prepare,draw,medianOf,lockGamma,rt,changed,frame,view,
     nodeStates,chainRun,MT,sanitize,mtSeek,mtGlobal,mtTotal,applyLook,get nodes(){return {nodeSel,nodeAdd,nodeDel,nodeMove,nodeToggle,modToNode};},
     pixels(w,h,over){const L=nodeStates(state),S=chainRun(cur,cur.pv,L,true,true),r=mkRT(w,h,true);draw(cur.pv,S,r,null,Object.assign({uA:[1/w,1/h],uB:[0,0],uLockG:cur.nfit[L.length-1].g,uGrainRes:Math.max(w,h),uOutMode:1},over));dirty=true;
