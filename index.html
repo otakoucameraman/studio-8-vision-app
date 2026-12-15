@@ -523,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 44 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 45 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -2588,10 +2588,12 @@ const hqOK=()=>!!(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer);
 /* La vidéo a-t-elle du son ? (inconnu : on suppose que oui) */
 function vidHasAudio(){const vs=MT.on&&MT.segs.length?MT.segs.map(g=>{const it=cat.find(c=>c.id===g.cid);return it&&it.video;}).filter(Boolean):[cur&&cur.video].filter(Boolean);
   if(!vs.length)return true;return vs.some(v=>v.audioTracks?v.audioTracks.length>0:('mozHasAudio' in v?v.mozHasAudio:true));}
+async function vidAacAll(){const its=MT.on&&MT.segs.length?MT.segs.map(g=>cat.find(c=>c.id===g.cid)):[catI>=0?cat[catI]:null];
+  for(const it of its){if(!it)return false;const a=await aacTrack(it);if(!a)return false;}return true;} // le son de toutes les vidéos peut être recopié tel quel
 /* Méthode d'export : image par image si possible ; mais si l'appareil ne sait pas y réencoder le son (Safari sur iPhone et iPad, notamment),
    la vidéo partirait muette : l'export passe alors en temps réel, qui garde le son */
 async function vidMethod(){if(!(XS.vm==='off'&&hqOK()))return false;
-  if(!(await hqAudioCfg())&&vidHasAudio()&&window.MediaRecorder&&canvas.captureStream){
+  if(!(await hqAudioCfg())&&vidHasAudio()&&!(await vidAacAll())&&window.MediaRecorder&&canvas.captureStream){
     toast('Pour garder le son, cet appareil exporte la vidéo en temps réel : laissez l\'application à l\'écran jusqu\'à la fin.',true);return false;}
   return true;}
 const vidPvSize=v=>{const k=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight));return [Math.max(2,Math.round(v.videoWidth*k/2)*2),Math.max(2,Math.round(v.videoHeight*k/2)*2)];}; // aperçu : Full HD au plus
@@ -2624,9 +2626,38 @@ async function hqPlan(W,H,fps){ // encodeur disponible pour cette taille : H.264
   for(const c of ['vp09.00.51.08','vp09.00.41.08']){const cfg={codec:c,width:W,height:H,bitrate:br,framerate:fps};
     try{if((await VideoEncoder.isConfigSupported(cfg)).supported)return {cfg,mux:'vp9',label:'VP9'};}catch(e){}}
   return null;}
+const APPLE_WEB=IOS||(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|Android|Edg/.test(navigator.userAgent));
 async function hqAudioCfg(){if(!window.AudioEncoder||!window.AudioData)return null;
-  for(const c of [{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:192000},{codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:160000}])try{if((await AudioEncoder.isConfigSupported(c)).supported)return c;}catch(e){}
+  for(const c of [{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:192000},{codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:160000}]){
+    if(c.codec==='opus'&&APPLE_WEB)continue; // son Opus dans un MP4 : Photos le refuse et l'iPhone ne le lit pas
+    try{if((await AudioEncoder.isConfigSupported(c)).supported)return c;}catch(e){}}
   return null;}
+/* Son AAC d'origine d'un MP4 / MOV (vidéos d'iPhone, d'appareils photo…) : recopié tel quel dans l'export, sans réencodage ni perte */
+async function aacTrack(it){try{
+  const R=await rdOf(it);if(!R)return null;const M=await mp4Read(R);if(!M.moov||M.frag)return null;const m=M.moov,{one,kids}=M;
+  let tk=null;for(const t of M.top)if(t.ty==='trak'){const md=one(t,'mdia'),hd=one(md,'hdlr');if(hd&&S4(m,hd.a+8)==='soun'){tk=t;break;}}
+  if(!tk)return 'none';
+  const md=one(tk,'mdia'),mh=one(md,'mdhd'),sb=one(one(md,'minf'),'stbl');if(!mh||!sb)return null;
+  const ts=m[mh.a]===1?U4(m,mh.a+20):U4(m,mh.a+12);if(!ts)return null;
+  const sd=one(sb,'stsd');if(!sd)return null;const e=sd.a+8;if(S4(m,e+4)!=='mp4a')return null;
+  const ver=(m[e+16]<<8)|m[e+17],skip=ver===1?16:ver===2?36:0;let asc=null;
+  const findEsds=(a,b,d)=>{for(const k of kids(a,b)){if(k.ty==='esds')return k;if(d<2&&(k.ty==='wave'))return findEsds(k.a,k.b,d+1);}return null;};
+  const es=findEsds(e+36+skip,Math.min(sd.b,e+U4(m,e)),0);if(!es)return null;
+  {let p=es.a+4;const len=()=>{let n=0;for(let i=0;i<4;i++){const c=m[p++];n=(n<<7)|(c&127);if(!(c&128))break;}return n;};
+    while(p<es.b&&!asc){const tag=m[p++],n=len();if(tag===3){p+=2;const f=m[p++];if(f&128)p+=2;if(f&64)p+=1+m[p];if(f&32)p+=2;}else if(tag===4){if(m[p]!==0x40)return null;p+=13;}else if(tag===5){asc=m.slice(p,p+n);}else p+=n;}}
+  if(!asc||asc.length<2)return null;
+  const SR=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350],fi=((asc[0]&7)<<1)|(asc[1]>>7),sr=SR[fi]||0,ch=(asc[1]>>3)&15;if(!sr||!ch)return null;
+  const z=one(sb,'stsz'),sc=one(sb,'stsc'),tt=one(sb,'stts'),co=one(sb,'stco'),c8=one(sb,'co64');if(!z||!sc||!tt||!(co||c8))return null;
+  const n=U4(m,z.a+8),fix=U4(m,z.a+4),size=new Array(n);for(let i=0;i<n;i++)size[i]=fix||U4(m,z.a+12+i*4);
+  const nc=U4(m,(co||c8).a+4),chk=new Array(nc);for(let i=0;i<nc;i++)chk[i]=co?U4(m,co.a+8+i*4):U8(m,c8.a+8+i*8);
+  const ns=U4(m,sc.a+4),off=new Array(n);let s=0;
+  for(let j=0;j<ns;j++){const f=U4(m,sc.a+8+j*12)-1,per=U4(m,sc.a+12+j*12),l=j+1<ns?U4(m,sc.a+8+(j+1)*12)-1:nc;
+    for(let c=f;c<l&&s<n;c++){let o=chk[c];for(let k=0;k<per&&s<n;k++){off[s]=o;o+=size[s];s++;}}}
+  if(s<n)return null;
+  const t=new Array(n),d=new Array(n);{let q=0,cur=0;const ne=U4(m,tt.a+4);for(let j=0;j<ne;j++){const cnt=U4(m,tt.a+8+j*8),dl=U4(m,tt.a+12+j*8);for(let k=0;k<cnt&&q<n;k++){t[q]=cur;d[q]=dl;cur+=dl;q++;}}if(q<n)return null;}
+  let t0=0;{const ed=one(one(tk,'edts'),'elst');if(ed&&U4(m,ed.a+4)>0){const v=m[ed.a];const mt=v===1?U8(m,ed.a+16):U4(m,ed.a+12);if(mt>0&&mt<0x7fffffff)t0=mt;}} // retard de démarrage du codeur AAC
+  return {R,asc,sr,ch,ts,n,size,off,t,d,t0};
+}catch(e){console.warn('son AAC',e);return null;}}
 /* Lecture d'un fichier de la bibliothèque par tranches, sans le charger en mémoire (application Mac : directement sur le disque) */
 async function rdOf(it){
   if(vidDirect(it)){const pth=it.conv||it.path,size=(await DESK.fs.stat(pth)).size,u=fileUrl(pth),get=(o,n)=>fetch(u,{headers:{Range:'bytes='+o+'-'+(o+n-1)}});
@@ -2769,9 +2800,14 @@ async function exportVideoHQ(sink){
     const N=segs.reduce((a,g)=>a+g.n,0),total=N/fps,gop=Math.max(1,Math.round(fps));
     // son : décodé d'avance, puis ré-encodé au fil des images
     const BIG=' Le son n\'a pas été repris : fichier trop volumineux pour cette méthode (« Temps réel » le garde).',ERR=' Le son n\'a pas pu être lu dans le fichier d\'origine (« Temps réel » le garde).';
-    const acfg=await hqAudioCfg();let audio=false;
-    if(!acfg)note=' Sans le son : cet appareil ne sait pas l\'encoder avec cette méthode (« Temps réel » le garde).';
-    else if(seq)audio=true;else{const ab=await hqAudioOf(segs[0].it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else audio=!!ab;}
+    let acfg=null,audio=false,apass=null; // pass : son d'origine recopié tel quel
+    {const tr=[];for(const g of segs){g.aac=g.it?await aacTrack(g.it):null;tr.push(g.aac);}
+      const real=tr.filter(x=>x&&x!=='none');
+      if(real.length&&tr.every(x=>x==='none'||(x&&x!=='none'&&x.sr===real[0].sr&&x.ch===real[0].ch)))apass={sr:real[0].sr,ch:real[0].ch,asc:real[0].asc};}
+    if(apass)audio=true;
+    else{acfg=await hqAudioCfg();
+      if(!acfg)note=' Sans le son : cet appareil ne sait pas l\'encoder avec cette méthode (« Temps réel » le garde).';
+      else if(seq)audio=true;else{const ab=await hqAudioOf(segs[0].it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else audio=!!ab;}}
     // fichier : morceaux dans l'ordre ; les en-têtes écrits à la fin remplacent une tranche du début
     const parts=[];let fend=0;
     const put=(data,pos)=>{const b=new Blob([data]),e=pos+data.byteLength;
@@ -2782,17 +2818,25 @@ async function exportVideoHQ(sink){
       if(e>fend){parts.push({p:fend,n:e-fend,b:pos<fend?b.slice(fend-pos):b});fend=e;}};
     const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({onData:put,chunked:true,chunkSize:8<<20}),
       video:Object.assign({codec:plan.mux,width:EW,height:EH},Number.isInteger(fps)?{frameRate:fps}:null),
-      audio:audio?{codec:acfg.codec==='opus'?'opus':'aac',numberOfChannels:2,sampleRate:48000}:undefined,
-      fastStart:{expectedVideoChunks:N+16,expectedAudioChunks:audio?Math.ceil(total*(acfg.codec==='opus'?50:46.875)*1.03)+256:0},firstTimestampBehavior:'offset'});
+      audio:audio?(apass?{codec:'aac',numberOfChannels:apass.ch,sampleRate:apass.sr}:{codec:acfg.codec==='opus'?'opus':'aac',numberOfChannels:2,sampleRate:48000}):undefined,
+      fastStart:{expectedVideoChunks:N+16,expectedAudioChunks:audio?Math.ceil(total*(apass?apass.sr/1024:acfg.codec==='opus'?50:46.875)*1.03)+256:0},firstTimestampBehavior:'offset'});
     const CS={primaries:'bt709',transfer:'iec61966-2-1',matrix:'bt709',fullRange:false}; // couleurs : celles de l'écran (sRVB), rangées en BT.709
     venc=new VideoEncoder({output:(c,m)=>{try{muxer.addVideoChunk(c,m&&m.decoderConfig?{decoderConfig:Object.assign({},m.decoderConfig,{colorSpace:CS})}:m);}catch(e){err=err||e;}},error:e=>{err=err||e;}});
     venc.configure(plan.cfg);
-    if(audio){aenc=new AudioEncoder({output:(c,m)=>{try{muxer.addAudioChunk(c,m);}catch(e){err=err||e;}},error:e=>{err=err||e;}});aenc.configure(acfg);}
+    if(audio&&!apass){aenc=new AudioEncoder({output:(c,m)=>{try{muxer.addAudioChunk(c,m);}catch(e){err=err||e;}},error:e=>{err=err||e;}});aenc.configure(acfg);}
     // cibles : image finale 8 bits, puis ses plans Y, U, V rangés pour une seule lecture
     const CW8=Math.ceil(EW/8),TW=2*CW8,TH=EH+EH/2,st=TW*4,cw=EW/2,chh=EH/2;
     X={rt:mkRT(EW,EH,true),pk:mkRT(TW,TH,true),w:EW,h:EH,buf:new Uint8Array(st*TH),yuv:new Uint8Array(EW*EH*3/2)};glCheck('export '+EW+'×'+EH);XR=X;
     let aDone=0;
-    const feed=(g,g0,upTo)=>{if(!audio)return;const s0=Math.round(g0*48000),s1=Math.round((g0+g.n/fps)*48000),end=Math.min(Math.round(upTo*48000),s1),src0=Math.round(g.a*48000)-s0;
+    let pFirst=true;
+    const feedPass=async(g,g0,upTo)=>{const T=g.aac;if(!T||T==='none')return;if(g.ai==null)g.ai=0;
+      while(g.ai<T.n){const i=g.ai,tm=(T.t[i]-T.t0)/T.ts;if(tm<g.a-1e-6){g.ai++;continue;}if(tm>=g.b-1e-6){g.ai=T.n;break;}const ot=g0+tm-g.a;if(ot>upTo)break;
+        let k=i,L=T.size[i];while(k+1<T.n&&T.off[k]+T.size[k]===T.off[k+1]&&L<(1<<20)&&(T.t[k+1]-T.t0)/T.ts<g.b-1e-6&&g0+(T.t[k+1]-T.t0)/T.ts-g.a<=upTo){k++;L+=T.size[k];} // échantillons voisins sur le disque : une seule lecture
+        const buf=await T.R.rd(T.off[i],L);let p=0;
+        for(let j=i;j<=k;j++){const tj=g0+(T.t[j]-T.t0)/T.ts-g.a;muxer.addAudioChunkRaw(buf.subarray(p,p+T.size[j]),'key',Math.max(0,Math.round(tj*1e6)),Math.round(T.d[j]/T.ts*1e6),
+          pFirst?{decoderConfig:{codec:'mp4a.40.'+(apass.asc[0]>>3),sampleRate:apass.sr,numberOfChannels:apass.ch,description:apass.asc}}:undefined);pFirst=false;p+=T.size[j];}
+        g.ai=k+1;}};
+    const feed=(g,g0,upTo)=>{if(!audio||apass)return;const s0=Math.round(g0*48000),s1=Math.round((g0+g.n/fps)*48000),end=Math.min(Math.round(upTo*48000),s1),src0=Math.round(g.a*48000)-s0;
       while(aDone<end){const n=Math.min(4800,end-aDone),d=new Float32Array(n*2);
         if(g.ab){const c0=g.ab.getChannelData(0),c1=g.ab.numberOfChannels>1?g.ab.getChannelData(1):c0;
           for(let i=0;i<n;i++){const p=aDone+i,q=p+src0;if(q<0||q>=c0.length)continue;const f=seq?Math.min(1,(p-s0+1)/240,(s1-p)/240):1;d[i]=c0[q]*f;d[n+i]=c1[q]*f;}} // montage : fondu de 5 ms aux raccords (pas de clic)
@@ -2802,7 +2846,7 @@ async function exportVideoHQ(sink){
       if(seq&&k>0)await mtLoadX(k);
       const v=cur.video;v.pause();v.loop=false;REC.fit=seq;
       {const z=Math.min(EW/v.videoWidth,EH/v.videoHeight,1);vidSize(cur,Math.max(2,Math.round(v.videoWidth*z/2)*2),Math.max(2,Math.round(v.videoHeight*z/2)*2));} // le clip est calculé à la taille du fichier
-      g.ab=null;if(audio){const ab=await hqAudioOf(g.it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else g.ab=ab;}
+      g.ab=null;if(audio&&!apass){const ab=await hqAudioOf(g.it);if(ab==='big')note=BIG;else if(ab==='err')note=ERR;else g.ab=ab;}
       for(let n=0;n<g.n&&!REC.cancel;n++,gi++){
         await hqSeek(v,Math.min(g.a+(n+.5)/fps,(v.duration||1e9)-.001),fps);if(REC.cancel)break;
         vidDecode();cur.vNew=true;frame();if(REC.err)throw REC.err;
@@ -2812,11 +2856,11 @@ async function exportVideoHQ(sink){
         for(let r=0;r<chh;r++){const o=(EH+r)*st;Y.set(B.subarray(o,o+cw),uo+r*cw);Y.set(B.subarray(o+CW8*4,o+CW8*4+cw),vo+r*cw);}
         const vf=new VideoFrame(Y,{format:'I420',codedWidth:EW,codedHeight:EH,timestamp:Math.round(gi*1e6/fps),duration:Math.round(1e6/fps),colorSpace:CS});
         venc.encode(vf,{keyFrame:gi%gop===0});vf.close();
-        feed(g,g0,g0+(n+1)/fps+.5);if(err)throw err;
+        feed(g,g0,g0+(n+1)/fps+.5);if(apass)await feedPass(g,g0,g0+(n+1)/fps+.5);if(err)throw err;
         while(venc.encodeQueueSize>3&&!REC.cancel&&!err)await new Promise(r=>{const to=setTimeout(r,250);venc.addEventListener('dequeue',()=>{clearTimeout(to);r();},{once:true});});
         if(gi%2===0){const left=(performance.now()-t0)/1000/(gi+1)*(N-gi-1);msg.textContent='Export image par image : '+Math.round(100*(gi+1)/N)+' %'+(gi>6?' — reste environ '+(left>90?Math.round(left/60)+' min':Math.max(1,Math.round(left))+' s'):'')+' — gardez l\'application à l\'écran';}
       }
-      feed(g,g0,g0+g.n/fps);g0+=g.n/fps;g.ab=null;if(g.it&&!segs.slice(k+1).some(x=>x.it===g.it))AUC.delete(g.it.id); // son de ce fichier libéré dès qu'il ne sert plus
+      feed(g,g0,g0+g.n/fps);if(apass)await feedPass(g,g0,g0+g.n/fps);g0+=g.n/fps;g.ab=null;if(g.it&&!segs.slice(k+1).some(x=>x.it===g.it))AUC.delete(g.it.id); // son de ce fichier libéré dès qu'il ne sert plus
     }
     if(!REC.cancel){msg.textContent='Finalisation du fichier…';await venc.flush();if(aenc)await aenc.flush();if(err)throw err;muxer.finalize();
       blob=new Blob(parts.map(p=>p.b),{type:'video/mp4'});ok=true;info=EW+'×'+EH+' px, '+String(fps).replace('.',',')+' images/s'+(plan.mux==='vp9'?', codec VP9 (lisible dans Chrome et VLC ; H.264 indisponible sur cet appareil)':'');}
