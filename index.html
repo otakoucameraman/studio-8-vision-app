@@ -523,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 42 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 43 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3229,9 +3229,22 @@ function s8ToResolve(){const all=nodeStates(state),st=dosed(all[all.length-1]),P
   {const w=wb(fi.temp,fi.tint,.3,[.2126,.7152,.0722]);P.p_S8Wr=n(w[0]);P.p_S8Wg=n(w[1]);P.p_S8Wb=n(w[2]);
     const U={};toneU(U,'c',{g:1+fi.con*.5,sh:.5});P.p_S8Cg=fi.con?n(U['c.g'][0]):1;P.p_S8Chb=n(U['c.hb'][0]);P.p_S8Cya=n(U['c.ya'][0]);P.p_S8Ck=n(U['c.k']);
     P.p_S8Fade=n(fi.fade*.08);P.p_S8Sat=n(1+fi.sat);P.p_S8Vib=n(fi.vib);}
-  if(st.base&&st.base.on)miss.push('Base');
-  const co=st.col;if(co&&co.on&&Object.keys(DEF.col).some(k=>typeof DEF.col[k]==='number'&&k!=='g'&&co[k]))miss.push('Couleur');
-  if(st.ref&&st.ref.on)miss.push('Référence');if(st.flick&&st.flick.on)miss.push('Flicker');
+  const lw=[.2126,.7152,.0722],F=cur&&cur.nfit&&cur.nfit[all.length-1];
+  {const b=st.base;P.p_S8BOn=0; // Base : mêmes calculs que l'application (pivot = gris moyen mesuré sur l'image)
+    if(b&&b.on&&(b.ev||b.con||b.hi||b.sh||b.sat||b.temp||b.tint)){const gn=Math.pow(2,b.ev),hi=b.hi||0,bm=F&&F.bm>0?F.bm:.18;
+      const piv=Math.min(.6,Math.max(.02,Math.min(.5,Math.max(.03,bm*gn))*Math.pow(2,(b.piv||0)*1.5))),xw=Math.log2(1/piv),g=wb(b.temp,b.tint,WBA,lw).map(x=>x*gn),U={};
+      toneU(U,'t',{g:1+b.con*.5,sh:.5},xw);
+      Object.assign(P,{p_S8BOn:1,p_S8BGr:n(g[0]),p_S8BGg:n(g[1]),p_S8BGb:n(g[2]),p_S8BPiv:n(piv),p_S8BXw:n(xw),p_S8BCg:b.con?n(U['t.g'][0]):1,p_S8BChb:n(U['t.hb'][0]),p_S8BCya:n(U['t.ya'][0]),p_S8BCk:n(U['t.k']),
+        p_S8BHx:n(hi<0?-Math.min(-hi*.9,.36*xw):0),p_S8BHy:n(hi>0?hi*.8:0),p_S8BHz:n((b.sh||0)*1.4),p_S8BSat:n(1+(b.sat||0))});}}
+  {const co=st.col;P.p_S8COn=co&&co.on?1:0; // Couleur
+    if(co){const v=(k,m)=>n((co[k]||0)*m);Object.assign(P,{p_S8CShA:v('sg',.045),p_S8CShB:v('st',.045),p_S8CShL:v('sl',.12),p_S8CMiA:v('mg',.04),p_S8CMiB:v('mt',.04),p_S8CMiL:v('ml',.1),
+      p_S8CHiA:v('hg',.04),p_S8CHiB:v('ht',.04),p_S8CHiL:v('hl',.15),p_S8CSatS:n(1+(co.ssat||0)),p_S8CSatH:n(1+(co.hsat||0))});
+      [...'ROYGCBM'].forEach((k,i)=>{P['p_S8CH'+i]=v('h'+k,30);P['p_S8CS'+i]=v('s'+k,1);P['p_S8CL'+i]=v('l'+k,.3);});}}
+  {const r=F&&F.refU;P.p_S8ROn=r&&r.uRefOn?1:0; // Référence (mesures faites par l'application sur cette image)
+    if(r&&r.uRefOn)Object.assign(P,{p_S8RAT:n(r.uRefAT),p_S8RAC:n(r.uRefAC),p_S8RSat:n(r.uRefSat),p_S8RT0a:n(r.uRefT0[0]),p_S8RT0b:n(r.uRefT0[1]),p_S8RT1a:n(r.uRefT1[0]),p_S8RT1b:n(r.uRefT1[1]),
+      p_S8RSha:n(r.uRefSh[0]),p_S8RShb:n(r.uRefSh[1]),p_S8RHia:n(r.uRefHi[0]),p_S8RHib:n(r.uRefHi[1])});
+    else if(st.ref&&st.ref.on)miss.push('Référence (choisissez d\'abord l\'image de référence)');}
+  {const fk=st.flick;P.p_S8FOn=fk&&fk.on?1:0;if(fk)Object.assign(P,{p_S8FAmt:n(fk.amt),p_S8FSpd:n(fk.speed),p_S8FRnd:n(fk.rnd),p_S8FCol:n(fk.col)});}
   P._info='Réglage de Studio 8 appliqué'+(miss.length?'. Pas encore repris par le plugin : '+miss.join(', ')+'.':' (tout est repris).');
   return P;}
 async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path||!cur||!DESK)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}
