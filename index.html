@@ -522,7 +522,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 39 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 40 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3200,6 +3200,7 @@ async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path
     const tmp=it.path+'.s8tmp',C=4<<20,rd=async o=>new Uint8Array(await blob.slice(o,o+C).arrayBuffer()),dst=DESK.fs.rename?tmp:it.path; // fichier écrit à côté puis mis en place d'un coup : le logiciel d'origine ne lit jamais un fichier à moitié écrit
     await DESK.fs.writeFile(dst,await rd(0));for(let o=C;o<blob.size;o+=C){busy(lab,o/blob.size);await DESK.fs.appendFile(dst,await rd(o));}
     if(dst!==it.path)await DESK.fs.rename(tmp,it.path);
+    if(it.rt==='photoshop')try{await DESK.fs.writeFile(it.path+'.retour',JSON.stringify({t:Date.now()}));}catch(e){} // signal pour le panneau Studio 8 de Photoshop
     busy(null);toast('Renvoyé'+(nm?' à '+nm:'')+' : « '+it.name+' » est mis à jour'+(it.rt==='photoshop'?' (nouveau calque « Studio 8 »).':'.'),true);
   }catch(e){console.error(e);busy(null);toast('Renvoi impossible : '+(e.message||e));}
   finally{busy(null);XL=false;lockUI();dirty=true;invalidate();}}
