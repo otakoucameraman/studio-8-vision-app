@@ -388,6 +388,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   <div id="tools"><div class="grp">
     <button id="bOpen" class="pri">Ouvrir…</button>
     <button id="bExport" disabled>Exporter…</button>
+    <button id="bBack" class="pri" hidden title="Enregistre la photo réglée à la place du fichier reçu : Capture One ou Photoshop la reprennent aussitôt.">↩ Renvoyer</button>
     <button id="bUndo" title="Annuler (Cmd/Ctrl + Z)" disabled>↶<span class="tx"> Annuler</span></button>
     <button id="bRedo" title="Rétablir (Cmd/Ctrl + Maj + Z)" disabled>↷<span class="tx"> Rétablir</span></button>
     <button id="bReset" title="Remet tous les réglages à zéro (annulable avec Cmd/Ctrl + Z)">⟲<span class="tx"> Réinitialiser tout</span></button>
@@ -521,7 +522,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 37 (10 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 38 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -2430,7 +2431,7 @@ function binMenu(e,i){const c=cat[i];if(!c)return;const used=MT.segs.some(g=>g.c
   window.ctxShow(e,[['Ajouter à la fin du montage',()=>mtAdd(i)],['Ajouter juste après le clip affiché',()=>mtAdd(i,MT.k+1),MT.k<0],null,
     [used?'Retirer de la bibliothèque (utilisée dans le montage)':'Retirer de la bibliothèque',()=>removeItems([c]),used,1]]);}
 let catRaf=0,catSeen=-2;
-function renderCat(){keepSoon();if(catRaf)return;catRaf=requestAnimationFrame(()=>{catRaf=0;renderCatNow();});} // plusieurs changements d'affilée (import, vignettes qui arrivent) ne redessinent la liste qu'une fois
+function renderCat(){keepSoon();rtUI();if(catRaf)return;catRaf=requestAnimationFrame(()=>{catRaf=0;renderCatNow();});} // plusieurs changements d'affilée (import, vignettes qui arrivent) ne redessinent la liste qu'une fois
 const thEl=new Map(); // élément de la bibliothèque → sa vignette. Mise à jour sur place : rien n'est reconstruit sous le doigt, et une grande bibliothèque reste fluide
 function renderCatNow(){
   const t=$('#thumbs'),bin=MT.on;let ns=0,nv=0;for(const c of cat){if(c.sel)ns++;if(isVid(c))nv++;}
@@ -3164,6 +3165,35 @@ async function deskFindIn(root,items){ // cherche des photos (nom + taille) dans
 function deskAddPaths(paths){const first=cat.length;
   for(const p of paths){const name=p.split('/').pop(),it={id:++uid,file:null,name,thumb:null,state:null,sel:false,dir:null,fh:null,sz:0,lm:0,path:p};cat.push(it);}
   renderCat();if(MT.on)mtAddFrom(first);else openCat(first);pvQueue(cat.slice(MT.on?first:first+1));}
+/* Aller-retour avec Capture One (« Modifier avec… → Studio 8 ») et Photoshop (panneau Studio 8) : l'application Mac reçoit le fichier,
+   on le règle, puis « ↩ Renvoyer » l'enregistre à sa place, au même format et en pleine définition ; le logiciel d'origine le reprend. */
+const RTN={photoshop:'Photoshop',captureone:'Capture One'};
+function rtUI(){const b=$('#bBack');if(!b)return;const it=catI>=0?cat[catI]:null,on=!!(it&&it.rt&&it.path&&DESK&&!MT.on);b.hidden=!on;
+  if(on)b.textContent='↩ Renvoyer'+(RTN[it.rt]?' à '+RTN[it.rt]:'');}
+function s8Open(list){if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(list);return;}
+  list=(list||[]).filter(o=>o&&o.path&&/\.(tiff?|jpe?g|png)$/i.test(o.path));if(!list.length){toast('Studio 8 reçoit des photos TIFF, JPEG ou PNG : choisissez le format TIFF dans Capture One ou Photoshop.');return;}
+  if(MT.on)mtSet(false);
+  let first=-1;const add=[];
+  for(const o of list){let i=cat.findIndex(c=>c.path===o.path);if(i<0){add.push(o);continue;}cat[i].rt=o.from||'fichier';cat[i].file=null;cat[i].thumb=null;if(first<0)first=i;}
+  if(add.length){const k=cat.length;deskAddPaths(add.map(o=>o.path));add.forEach((o,j)=>{if(cat[k+j])cat[k+j].rt=o.from||'fichier';});if(first<0)first=k;}
+  else{renderCat();openCat(first);}
+  const nm=RTN[list[0].from];
+  toast((nm?'Photo reçue de '+nm:'Photo reçue')+' : réglez-la, puis touchez « ↩ Renvoyer »'+(nm?' pour la retrouver dans '+nm:'')+'.',true);setTimeout(rtUI,300);}
+window.s8Open=s8Open;
+function rtReady(){const l=window.__s8pend;window.__s8pend=null;if(l&&l.length)s8Open(l);rtUI();}
+async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path||!cur||!DESK)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}
+  const img=cur,ext=(it.path.split('.').pop()||'').toLowerCase(),fmt=/^jpe?g$/.test(ext)?'jpeg':'tiff',nm=RTN[it.rt]||'',lab='Renvoi'+(nm?' à '+nm:'')+'…';
+  if(ext==='png'){toast('Ce fichier est un PNG : Studio 8 ne sait pas le réécrire tel quel. Utilisez « Exporter… », ou demandez un TIFF à '+(nm||'votre logiciel')+'.');return;}
+  XL=true;lockUI();
+  try{await ensureFull(false);busy(lab,0);await tick();
+    const old=expFmt;let blob;try{expFmt=fmt;blob=await renderFull(img,state,img.lockG,fmt,.97,p=>busy(lab,p));}finally{expFmt=old;}
+    if(cur!==img)throw new Error('La photo a changé pendant le renvoi : recommencez.');
+    const tmp=it.path+'.s8tmp',C=4<<20,rd=async o=>new Uint8Array(await blob.slice(o,o+C).arrayBuffer()),dst=DESK.fs.rename?tmp:it.path; // fichier écrit à côté puis mis en place d'un coup : le logiciel d'origine ne lit jamais un fichier à moitié écrit
+    await DESK.fs.writeFile(dst,await rd(0));for(let o=C;o<blob.size;o+=C){busy(lab,o/blob.size);await DESK.fs.appendFile(dst,await rd(o));}
+    if(dst!==it.path)await DESK.fs.rename(tmp,it.path);
+    busy(null);toast('Renvoyé'+(nm?' à '+nm:'')+' : « '+it.name+' » est mis à jour'+(it.rt==='photoshop'?' (nouveau calque « Studio 8 »).':'.'),true);
+  }catch(e){console.error(e);busy(null);toast('Renvoi impossible : '+(e.message||e));}
+  finally{busy(null);XL=false;lockUI();dirty=true;invalidate();}}
 const deskErr=e=>{const m=String(e&&e.message||e);toast(/^EPERM/.test(m)?'L\'application n\'a pas l\'autorisation d\'accéder à vos fichiers. Acceptez la demande, ou ouvrez le menu de l\'application puis « Autorisations ».':m);};
 async function deskInit(){
   let d=null;try{if(window.claude&&window.claude.use)d=await window.claude.use('desktop');}catch(e){}
@@ -3750,7 +3780,7 @@ function main(){
     if(SH.files.length){later();toast('L\'affichage est interrompu. Enregistrez d\'abord les fichiers en attente (bouton « Enregistrer », en bas de l\'image), puis touchez « ⟳ Recharger », en haut.');return;}
     ask({title:'Affichage interrompu',text:'L\'appareil a repris la mémoire graphique de l\'application (cela arrive après un long passage en arrière-plan, ou avec de très grandes images). Vos réglages sont enregistrés : rechargez pour continuer.',ok:'Recharger',cancel:'Plus tard'})
       .then(v=>{if(v){again();return;}later();toast('L\'affichage est interrompu : touchez « ⟳ Recharger », en haut, pour continuer.');});});
-  bindView();renderCat();deskInit().then(restoreCat,restoreCat);webInit();
+  bindView();renderCat();deskInit().then(restoreCat,restoreCat).then(rtReady,rtReady);webInit();$('#bBack').onclick=rtSend;
   window.__lab={get state(){return state;},set state(s){state=sanitize(s);syncUI();changed();},get cur(){return cur;},GLX,setImage,decodeFile,renderFull,resolve,prepare,draw,medianOf,lockGamma,rt,changed,frame,view,
     nodeStates,chainRun,MT,sanitize,mtSeek,mtGlobal,mtTotal,applyLook,get nodes(){return {nodeSel,nodeAdd,nodeDel,nodeMove,nodeToggle,modToNode};},
     pixels(w,h,over){const L=nodeStates(state),S=chainRun(cur,cur.pv,L,true,true),r=mkRT(w,h,true);draw(cur.pv,S,r,null,Object.assign({uA:[1/w,1/h],uB:[0,0],uLockG:cur.nfit[L.length-1].g,uGrainRes:Math.max(w,h),uOutMode:1},over));dirty=true;
