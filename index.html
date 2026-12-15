@@ -523,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 41 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 42 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3180,7 +3180,7 @@ function deskAddPaths(paths){const first=cat.length;
   renderCat();if(MT.on)mtAddFrom(first);else openCat(first);pvQueue(cat.slice(MT.on?first:first+1));}
 /* Aller-retour avec Capture One (« Modifier avec… → Studio 8 ») et Photoshop (panneau Studio 8) : l'application Mac reçoit le fichier,
    on le règle, puis « ↩ Renvoyer » l'enregistre à sa place, au même format et en pleine définition ; le logiciel d'origine le reprend. */
-const RTN={photoshop:'Photoshop',captureone:'Capture One'};
+const RTN={photoshop:'Photoshop',captureone:'Capture One',resolve:'DaVinci Resolve'};
 function rtUI(){const b=$('#bBack');if(!b)return;const it=catI>=0?cat[catI]:null,on=!!(it&&it.rt&&it.path&&DESK&&!MT.on);b.hidden=!on;
   if(on)b.textContent='↩ Renvoyer'+(RTN[it.rt]?' à '+RTN[it.rt]:'');}
 function s8Open(list){if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(list);return;}
@@ -3195,15 +3195,49 @@ function s8Open(list){if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(lis
 window.s8Open=s8Open;
 function rtReady(){const l=window.__s8pend;window.__s8pend=null;if(l&&l.length)s8Open(l);rtUI();if(DESK)setInterval(rtInbox,1500);}
 /* Boîte d'envoi du panneau Photoshop : il y dépose la photo (TIFF) et une petite fiche .s8 ; l'application la prend dès qu'elle la voit */
-const RT_BOX='~/Pictures/Studio 8/Photoshop';let rtBusy=false;
+const RT_BOXES=[['~/Pictures/Studio 8/Photoshop','photoshop'],['~/Pictures/Studio 8/Resolve','resolve']];let rtBusy=false;
 async function rtInbox(){if(rtBusy||!DESK)return;rtBusy=true;
   const done=async f=>{if(DESK.fs.rename){try{await DESK.fs.rename(f,f+'.lu');return;}catch(x){}}try{await DESK.childProcess.exec('rm -f "$HOME/'+f.slice(2)+'"');}catch(x){}}; // fiche lue : elle ne sert plus
-  try{if(!(await DESK.fs.exists(RT_BOX)))return;const l=(await DESK.fs.readdir(RT_BOX)).filter(e=>e.isFile&&/\.s8$/.test(e.name));
-    const got=[];for(const e of l){const f=RT_BOX+'/'+e.name;let o=null;try{o=JSON.parse(await DESK.fs.readFile(f,'utf8'));}catch(x){}
-      await done(f);if(o&&o.path)got.push({path:o.path,from:o.from||'photoshop'});}
+  try{const got=[];
+    for(const [RT_BOX,from] of RT_BOXES){if(!(await DESK.fs.exists(RT_BOX)))continue;const l=(await DESK.fs.readdir(RT_BOX)).filter(e=>e.isFile&&/\.s8$/.test(e.name));
+      for(const e of l){const f=RT_BOX+'/'+e.name;let o=null;try{o=JSON.parse(await DESK.fs.readFile(f,'utf8'));}catch(x){}
+        await done(f);if(o&&o.path)got.push({path:o.path,from:o.from||from});}}
     if(got.length)s8Open(got);
   }catch(e){}finally{rtBusy=false;}}
+/* Réglage de l'application -> réglages du plugin Studio 8 de Resolve (mêmes noms que dans resolve/template.dctl) */
+function s8ToResolve(){const all=nodeStates(state),st=dosed(all[all.length-1]),P={},miss=[],n=x=>+(+x||0).toFixed(5);
+  if(all.length>1)miss.push(all.length+' nœuds (seul le dernier est repris)');
+  P.p_Comp=0;P.p_Expo=0;P.p_Temp=0;P.p_Tint=0;P.p_Vig=0;P.p_Breath=0;P.p_LensAmt=1;P.p_S8Lock=n(cur&&cur.lockG||1);
+  const f=st.film,PR=PRINTS.filter(q=>q.id!=='none');
+  P.p_Stock=Math.max(0,STOCKS.findIndex(s=>s.id===f.stock));P.p_Mix=f.on?n(f.mix):0;
+  const pi=PR.findIndex(q=>q.id===f.print);P.p_Print=f.on&&pi>=0?pi+1:0;P.p_PMix=n(f.pmix);
+  P.p_LC=n(2*Math.log2(1+.25*(f.ptemp||0)));P.p_LY=n(2*Math.log2(Math.max(.05,1-.25*(f.ptemp||0))));P.p_LM=n(2*Math.log2(Math.max(.05,1-.175*(f.ptint||0))));
+  if(f.on&&f.push)miss.push('poussée du film');if(f.on&&f.bwf&&f.bwf!=='none')miss.push('filtre noir et blanc');
+  P.p_Hal=st.hal.on?n(st.hal.amt):0;P.p_HalR=n(st.hal.rad);P.p_HalT=n(st.hal.thr);
+  P.p_Glow=st.glow.on?n(st.glow.amt):0;P.p_GlowR=n(st.glow.rad);P.p_GlowT=n(st.glow.thr);
+  {P.p_S8HG=1;const gt=hexLin(st.glow.col),ht=hexLin(st.hal.col);P.p_S8GlowSp=n(st.glow.spread);P.p_S8GlowTr=n(gt[0]);P.p_S8GlowTg=n(gt[1]);P.p_S8GlowTb=n(gt[2]);P.p_S8HalTr=n(ht[0]);P.p_S8HalTg=n(ht[1]);P.p_S8HalTb=n(ht[2]);} // glow et halation calculés comme dans l'application
+  P.p_Grain=st.grain.on?n(st.grain.amt):0;P.p_GrainC=n(st.grain.col);P.p_GrainS=1;if(st.grain.on&&st.grain.fmt!=='35')miss.push('format de grain');
+  const le=st.lens;if(le.on){P.p_Lens=LENSES.length+1;const K={vig:'Vig',shape:'Shape',ca:'Ca',dist:'Dist',edge:'Edge',sph:'Sph',veil:'Veil',coatT:'CoatT',coatG:'CoatG',swirl:'Swirl',streak:'Streak',ghost:'Ghost',fringe:'Fringe',cornerT:'CornerT',micro:'Micro'};
+    for(const k in K)P['p_S8'+K[k]]=n(le[k]);const sc=STREAKC[le.streakCol]||STREAKC.bleu;P.p_S8Sr=sc[0];P.p_S8Sg=sc[1];P.p_S8Sb=sc[2];}else P.p_Lens=0;
+  const pz=st.prism;P.p_Prism=pz.on&&pz.amt>0?(PRT[pz.type]||0)+1:0;P.p_PrN=n(pz.n);P.p_PrAmt=n(pz.amt);P.p_PrRot=n(pz.rot);P.p_PrCen=n(pz.cen);P.p_PrSoft=n(pz.soft);P.p_PrDisp=n(pz.disp);P.p_PrSpin=n(pz.spin);
+  const di=st.diff,dk=DIFFS.findIndex(d=>d.id===di.fam);P.p_Diff=di.on&&dk>=0?dk+1:0;P.p_DiffStr=n(Math.max(.125,di.str*Math.pow(di.amt==null?1:di.amt,1.25)));P.p_DiffSize=n(di.size);
+  P.p_Sharp=st.net.on?n(st.net.amt):0;P.p_SharpR=n(st.net.rad);P.p_Clar=st.net.on?n(st.net.clar):0;
+  const z=st.zone;P.p_ZAmt=z.on?1:0;P.p_ZX=n(z.x);P.p_ZY=n(z.y);P.p_ZSize=n(z.size);P.p_ZRatio=n(z.ratio);P.p_ZSoft=n(z.soft);
+  const d=st.dmg;P.p_Dust=d.on?n(d.dust):0;P.p_Scr=d.on?n(d.scr):0;P.p_Age=d.on?n(d.age):0;P.p_Weave=d.on?n(d.weave):0;P.p_Seed=Math.max(1,Math.min(30,Math.round(d.seed||1)));
+  if(d.on&&(d.hair||d.leak||d.edge))miss.push('cheveux, fuites de lumière ou bords du film');
+  const fi=st.fin;P.p_S8Ev=fi.on?n(fi.ev):0;P.p_Con=0;P.p_Fade=0;P.p_Sat=0;P.p_S8Fin=fi.on?1:0; // finitions calculées comme dans l'application
+  {const w=wb(fi.temp,fi.tint,.3,[.2126,.7152,.0722]);P.p_S8Wr=n(w[0]);P.p_S8Wg=n(w[1]);P.p_S8Wb=n(w[2]);
+    const U={};toneU(U,'c',{g:1+fi.con*.5,sh:.5});P.p_S8Cg=fi.con?n(U['c.g'][0]):1;P.p_S8Chb=n(U['c.hb'][0]);P.p_S8Cya=n(U['c.ya'][0]);P.p_S8Ck=n(U['c.k']);
+    P.p_S8Fade=n(fi.fade*.08);P.p_S8Sat=n(1+fi.sat);P.p_S8Vib=n(fi.vib);}
+  if(st.base&&st.base.on)miss.push('Base');
+  const co=st.col;if(co&&co.on&&Object.keys(DEF.col).some(k=>typeof DEF.col[k]==='number'&&k!=='g'&&co[k]))miss.push('Couleur');
+  if(st.ref&&st.ref.on)miss.push('Référence');if(st.flick&&st.flick.on)miss.push('Flicker');
+  P._info='Réglage de Studio 8 appliqué'+(miss.length?'. Pas encore repris par le plugin : '+miss.join(', ')+'.':' (tout est repris).');
+  return P;}
 async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path||!cur||!DESK)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}
+  if(it.rt==='resolve'){try{const P=s8ToResolve();await DESK.fs.writeFile(it.path.replace(/\.tiff?$/i,'')+'.look.json',JSON.stringify(P));
+      toast('Renvoyé à DaVinci Resolve. Dans le nœud Studio 8, touchez « Appliquer le réglage de Studio 8 ».'+(/Pas encore/.test(P._info)?' '+P._info.replace(/^Réglage de Studio 8 appliqué\. /,''):''),true);}
+    catch(e){toast('Renvoi impossible : '+(e.message||e));}return;}
   const img=cur,ext=(it.path.split('.').pop()||'').toLowerCase(),fmt=/^jpe?g$/.test(ext)?'jpeg':'tiff',nm=RTN[it.rt]||'',lab='Renvoi'+(nm?' à '+nm:'')+'…';
   if(ext==='png'){toast('Ce fichier est un PNG : Studio 8 ne sait pas le réécrire tel quel. Utilisez « Exporter… », ou demandez un TIFF à '+(nm||'votre logiciel')+'.');return;}
   XL=true;lockUI();
