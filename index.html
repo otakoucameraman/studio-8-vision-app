@@ -522,7 +522,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 38 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 39 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3180,7 +3180,16 @@ function s8Open(list){if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(lis
   const nm=RTN[list[0].from];
   toast((nm?'Photo reçue de '+nm:'Photo reçue')+' : réglez-la, puis touchez « ↩ Renvoyer »'+(nm?' pour la retrouver dans '+nm:'')+'.',true);setTimeout(rtUI,300);}
 window.s8Open=s8Open;
-function rtReady(){const l=window.__s8pend;window.__s8pend=null;if(l&&l.length)s8Open(l);rtUI();}
+function rtReady(){const l=window.__s8pend;window.__s8pend=null;if(l&&l.length)s8Open(l);rtUI();if(DESK)setInterval(rtInbox,1500);}
+/* Boîte d'envoi du panneau Photoshop : il y dépose la photo (TIFF) et une petite fiche .s8 ; l'application la prend dès qu'elle la voit */
+const RT_BOX='~/Pictures/Studio 8/Photoshop';let rtBusy=false;
+async function rtInbox(){if(rtBusy||!DESK)return;rtBusy=true;
+  const done=async f=>{if(DESK.fs.rename){try{await DESK.fs.rename(f,f+'.lu');return;}catch(x){}}try{await DESK.childProcess.exec('rm -f "$HOME/'+f.slice(2)+'"');}catch(x){}}; // fiche lue : elle ne sert plus
+  try{if(!(await DESK.fs.exists(RT_BOX)))return;const l=(await DESK.fs.readdir(RT_BOX)).filter(e=>e.isFile&&/\.s8$/.test(e.name));
+    const got=[];for(const e of l){const f=RT_BOX+'/'+e.name;let o=null;try{o=JSON.parse(await DESK.fs.readFile(f,'utf8'));}catch(x){}
+      await done(f);if(o&&o.path)got.push({path:o.path,from:o.from||'photoshop'});}
+    if(got.length)s8Open(got);
+  }catch(e){}finally{rtBusy=false;}}
 async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path||!cur||!DESK)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}
   const img=cur,ext=(it.path.split('.').pop()||'').toLowerCase(),fmt=/^jpe?g$/.test(ext)?'jpeg':'tiff',nm=RTN[it.rt]||'',lab='Renvoi'+(nm?' à '+nm:'')+'…';
   if(ext==='png'){toast('Ce fichier est un PNG : Studio 8 ne sait pas le réécrire tel quel. Utilisez « Exporter… », ou demandez un TIFF à '+(nm||'votre logiciel')+'.');return;}
