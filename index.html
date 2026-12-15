@@ -523,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 43 (15 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 44 (15 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -2585,6 +2585,15 @@ function auHook(img){if(img.aSrc)return;if(!AU.ctx){const AC=window.AudioContext
    Rien ne dépend de la vitesse de l'appareil : aucune image perdue, cadence d'origine. Le fichier MP4 est écrit par morceaux (mémoire légère). */
 let XR=null;const AUC=new Map();
 const hqOK=()=>!!(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer);
+/* La vidéo a-t-elle du son ? (inconnu : on suppose que oui) */
+function vidHasAudio(){const vs=MT.on&&MT.segs.length?MT.segs.map(g=>{const it=cat.find(c=>c.id===g.cid);return it&&it.video;}).filter(Boolean):[cur&&cur.video].filter(Boolean);
+  if(!vs.length)return true;return vs.some(v=>v.audioTracks?v.audioTracks.length>0:('mozHasAudio' in v?v.mozHasAudio:true));}
+/* Méthode d'export : image par image si possible ; mais si l'appareil ne sait pas y réencoder le son (Safari sur iPhone et iPad, notamment),
+   la vidéo partirait muette : l'export passe alors en temps réel, qui garde le son */
+async function vidMethod(){if(!(XS.vm==='off'&&hqOK()))return false;
+  if(!(await hqAudioCfg())&&vidHasAudio()&&window.MediaRecorder&&canvas.captureStream){
+    toast('Pour garder le son, cet appareil exporte la vidéo en temps réel : laissez l\'application à l\'écran jusqu\'à la fin.',true);return false;}
+  return true;}
 const vidPvSize=v=>{const k=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight));return [Math.max(2,Math.round(v.videoWidth*k/2)*2),Math.max(2,Math.round(v.videoHeight*k/2)*2)];}; // aperçu : Full HD au plus
 const hqSize=(nw,nh)=>{const nl=Math.max(nw,nh),L=Math.min(XS.vsz>0?XS.vsz:nl,nl,3840);return [Math.max(16,Math.round(nw*L/nl/2)*2),Math.max(16,Math.round(nh*L/nl/2)*2)];};
 function vidSize(img,W,H){img.vk=1;if(img.W===W&&img.H===H)return;freeSet(img.pv);img.W=W;img.H=H;img.pv=Object.assign(mkSet(W,H,null),{k:1});img.pv.src=rt(img.pv,'vsrc',W,H).tex;glCheck('vidéo '+W+'×'+H);}
@@ -3657,7 +3666,7 @@ async function doExport(){
           try{await pickRoot();}catch(e){if(e&&e.name==='AbortError')return;rootH=null;}}
         if(rootH&&await rootOK(true))await findOrigins(L);}}
     sink=await mkSink(list?list.length:1,list?list.map(originOf):[originOf(catI>=0?cat[catI]:null)],!list&&!!((MT.on&&MT.segs.length)||(cur&&cur.video)));if(list)for(const c of list){if(!(DESK&&c.path&&!c.file))await fileOf(c);if(!c.mask){const r=await dbTx('files','readonly',s=>s.get('m'+c.id)).catch(()=>null);if(r&&r.A)c.mask={w:r.w,h:r.h,A:r.A,B:r.B};}}}catch(e){toast(e.message||String(e));return;}
-  if(list)await runBatch(list.map(c=>({it:c,state:c.state||clone(state),dir:originOf(c)})),sink);else if((MT.on&&MT.segs.length)||(cur&&cur.video))await (XS.vm==='off'&&hqOK()?exportVideoHQ:exportVideo)(sink);else await exportCurrent(sink);
+  if(list)await runBatch(list.map(c=>({it:c,state:c.state||clone(state),dir:originOf(c)})),sink);else if((MT.on&&MT.segs.length)||(cur&&cur.video))await (await vidMethod()?exportVideoHQ:exportVideo)(sink);else await exportCurrent(sink);
   }finally{XL=false;lockUI();$('#bDo').disabled=false;}
 }
 async function exportCurrent(sink){
