@@ -480,7 +480,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <p id="xDestHint" style="margin-top:6px"></p></div>
     <p id="dlgInfo"></p>
   </div>
-  <div class="acts"><button id="bClose">Fermer</button><button id="bBatch" title="Applique le look affiché à des fichiers sans les ajouter à la bibliothèque">Traiter d'autres fichiers…</button><button id="bDo" class="pri">Exporter</button></div>
+  <div class="acts"><button id="bClose">Fermer</button><button id="bBatch" title="Applique le look affiché à des fichiers sans les ajouter à la bibliothèque">Traiter d'autres fichiers…</button><button id="bLut" title="Fichier .cube pour une caméra (Nikon ZR…) ou un logiciel de montage : le look affiché, depuis le profil choisi dans « Source vidéo », vers le Rec.709">LUT pour la caméra (.cube)</button><button id="bDo" class="pri">Exporter</button></div>
 </dialog>
 <dialog id="dPre">
   <h3>Mes presets</h3>
@@ -523,7 +523,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 46 (16 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 47 (16 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -1913,6 +1913,29 @@ function jpegPatch(ab,img){ // résolution (JFIF) + profil ICC d'origine s'il n'
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 /* Rendu pleine définition, lu par bandes pour limiter la mémoire */
+/* LUT .cube (caméra, moniteur, logiciel de montage) : une grille de couleurs passe par la conversion du profil de la caméra puis par le look,
+   avec le moteur même de l'application. Seul ce qui agit couleur par couleur peut entrer dans un LUT : grain, halation, glow, diffusion,
+   objectif, prisme, netteté, usure et zone protégée en sont exclus. Sortie Rec.709 (BT.1886, gamma 2,4), comme les LUT des caméras. */
+const LUT_SPATIAL=st=>{const s=clone(st);for(const k of ['lens','prism','diff','glow','hal','grain','net','dmg','zone','flick'])if(s[k])s[k].on=false;return s;};
+async function lutMake(N){
+  if(!cur)throw new Error('Ouvrez d\'abord une photo ou une vidéo : le LUT reprend son look.');
+  const cam=state.vid&&state.vid.on?VCAM_BY[state.vid.cam]||VCAMS[0]:VCAMS[0],W=N*N,H=N,f=new Float32Array(W*H*3);
+  for(let b=0;b<N;b++)for(let g=0;g<N;g++)for(let r=0;r<N;r++){const o=((b*W)+g*N+r)*3;f[o]=r/(N-1);f[o+1]=g/(N-1);f[o+2]=b/(N-1);}
+  const lt=texFromFloat(W,H,f),img={W,H,name:'LUT',space:'srgb',lockG:1,_ls:[],it:null};
+  img.pv=Object.assign(mkSet(W,H,null),{k:1});img.pv.src=rt(img.pv,'vsrc',W,H).tex;
+  try{pass(PR.vdec,img.pv.rts.get('vsrc'),{uTex:lt,uCv:cam[2],uM:cam[4],uRoll:state.vid?state.vid.roll:.5,uVGain:Math.pow(2,state.vid&&state.vid.on?state.vid.ev:0)});
+    const st=LUT_SPATIAL(state);if(st.chain)st.chain.nodes=st.chain.nodes.map(nd=>nd.st?Object.assign({},nd,{st:LUT_SPATIAL(nd.st)}):nd);
+    const L=nodeStates(st);img.nfit=(cur.nfit&&cur.nfit.length===L.length?cur.nfit:L.map(()=>({g:1,refU:null,m:null}))).map(F=>Object.assign({},F,{key:''})); // gris moyen, référence et verrou : ceux mesurés sur l'image affichée
+    const S=chainRun(img,img.pv,L,false,true),out=rt(img.pv,'lut',W,H);
+    draw(img.pv,S,out,[0,0,W,H],{uA:[1/W,1/H],uB:[0,0],uLockG:cur.lockG||1,uGrainRes:W,uOutMode:2,uDither:0,uMeasure:0,uBypass:0,uSplit:-1});
+    const px=new Float32Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,px);if(gl.getError())throw new Error('lecture du résultat impossible sur cet appareil');
+    const enc=v=>Math.pow(Math.min(1,Math.max(0,v)),1/2.4).toFixed(6),lines=[];
+    for(let b=0;b<N;b++)for(let g=0;g<N;g++)for(let r=0;r<N;r++){const o=(b*W+g*N+r)*4;lines.push(enc(px[o])+' '+enc(px[o+1])+' '+enc(px[o+2]));}
+    const nm=String((cam[1]||'').split(' — ')[0]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-|-$/g,'')||'Rec709';
+    const look=(state.film&&state.film.on?(STOCK_BY[state.film.stock]||{}).n||'':'look').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'look';
+    const txt='TITLE "Studio 8 - '+look+'"\n# Studio 8 : '+(cam[1]||'')+' vers Rec.709 (BT.1886, gamma 2.4). Grain, halation, glow, diffusion, objectif, prisme, nettete et usure ne sont pas dans un LUT.\nLUT_3D_SIZE '+N+'\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n'+lines.join('\n')+'\n';
+    return {name:('Studio8_'+look+'_'+nm+'_to_Rec709_'+N).slice(0,80)+'.cube',txt,cam};
+  }finally{freeSet(img.pv);gl.deleteTexture(lt);dirty=true;invalidate();}}
 async function renderFull(img,st,lockG,fmt,quality,onProg){
   if(!img.full)img.full=img.pv&&img.pv.k===1?img.pv:Object.assign(mkSet(img.W,img.H,texFromHalf(img.W,img.H,img.data)),{k:0});
   const set=img.full,L=nodeStates(st),W=img.W,H=img.H,long=Math.max(W,H);
@@ -3904,7 +3927,8 @@ function main(){
     if(SH.files.length){later();toast('L\'affichage est interrompu. Enregistrez d\'abord les fichiers en attente (bouton « Enregistrer », en bas de l\'image), puis touchez « ⟳ Recharger », en haut.');return;}
     ask({title:'Affichage interrompu',text:'L\'appareil a repris la mémoire graphique de l\'application (cela arrive après un long passage en arrière-plan, ou avec de très grandes images). Vos réglages sont enregistrés : rechargez pour continuer.',ok:'Recharger',cancel:'Plus tard'})
       .then(v=>{if(v){again();return;}later();toast('L\'affichage est interrompu : touchez « ⟳ Recharger », en haut, pour continuer.');});});
-  bindView();renderCat();deskInit().then(restoreCat,restoreCat).then(rtReady,rtReady);webInit();$('#bBack').onclick=rtSend;$('#bShow').onclick=xShow;
+  bindView();renderCat();deskInit().then(restoreCat,restoreCat).then(rtReady,rtReady);webInit();$('#bBack').onclick=rtSend;$('#bLut').onclick=async()=>{try{busy('Calcul du LUT…',.3);await tick();const r=await lutMake(33);busy(null);$('#dlg').close();await download(new Blob([r.txt],{type:'text/plain'}),r.name);
+    toast('LUT enregistré : « '+r.name+' » ('+(r.cam[2]>1?'depuis '+r.cam[1]:'depuis une vidéo standard : choisissez d\'abord le profil log de la caméra dans « Source vidéo »')+'). Grain, halation, glow, diffusion, objectif, prisme, netteté et usure ne peuvent pas entrer dans un LUT. Nikon ZR : copiez-le dans NIKON › LUTS sur la carte.',true);}catch(e){busy(null);toast('LUT impossible : '+(e.message||e));}};$('#bShow').onclick=xShow;
   window.__lab={get state(){return state;},set state(s){state=sanitize(s);syncUI();changed();},get cur(){return cur;},GLX,setImage,decodeFile,renderFull,resolve,prepare,draw,medianOf,lockGamma,rt,changed,frame,view,
     nodeStates,chainRun,MT,sanitize,mtSeek,mtGlobal,mtTotal,applyLook,get nodes(){return {nodeSel,nodeAdd,nodeDel,nodeMove,nodeToggle,modToNode};},
     pixels(w,h,over){const L=nodeStates(state),S=chainRun(cur,cur.pv,L,true,true),r=mkRT(w,h,true);draw(cur.pv,S,r,null,Object.assign({uA:[1/w,1/h],uB:[0,0],uLockG:cur.nfit[L.length-1].g,uGrainRes:Math.max(w,h),uOutMode:1},over));dirty=true;
