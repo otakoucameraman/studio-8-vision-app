@@ -1,0 +1,64 @@
+{
+  "name": "studio-8-vision",
+  "productName": "Studio 8",
+  "version": "1.0.0",
+  "description": "Étalonnage photo et vidéo, montage : pellicules, objectifs, prisme, nœuds, copie de look.",
+  "author": "Studio 8",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.studio8.vision",
+    "productName": "Studio 8",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "version.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.photography",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "Studio 8",
+      "artifactName": "Studio-8.dmg"
+    },
+    "protocols": [
+      {
+        "name": "Studio 8",
+        "schemes": [
+          "studio8"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "tif",
+          "tiff",
+          "jpg",
+          "jpeg",
+          "png"
+        ],
+        "name": "Photo",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}
