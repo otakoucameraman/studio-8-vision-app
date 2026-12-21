@@ -56,11 +56,22 @@ function deliver() {
   win.show(); win.focus();
 }
 function receive(o) { pending.push(o); if (!win && app.isReady()) createWindow(); deliver(); }
-app.on('open-file', (e, p) => { e.preventDefault(); receive({ path: p, from: 'captureone' }); });
-app.on('open-url', (e, u) => {
-  e.preventDefault();
-  try { const q = new URL(u); const p = q.searchParams.get('path'); if (p) receive({ path: p, from: q.searchParams.get('from') || '' }); } catch (x) {}
-});
+const slash = (p) => String(p).replace(/\\/g, '/'); // chemins Windows écrits avec « / », comme sur Mac (Node les accepte)
+function fromUrl(u) { try { const q = new URL(u); const p = q.searchParams.get('path'); if (p) receive({ path: slash(p), from: q.searchParams.get('from') || '' }); } catch (x) {} }
+app.on('open-file', (e, p) => { e.preventDefault(); receive({ path: slash(p), from: 'captureone' }); });
+app.on('open-url', (e, u) => { e.preventDefault(); fromUrl(u); });
+// Windows : un fichier (« Ouvrir avec », Capture One) ou une adresse studio8:// arrive dans la ligne de commande,
+// au premier lancement ou, l'application étant déjà ouverte, dans une seconde instance qui transmet puis se ferme
+function fromArgv(argv) {
+  for (const a of argv.slice(1)) {
+    if (/^studio8:/i.test(a)) fromUrl(a);
+    else if (/\.(tiff?|jpe?g|png)$/i.test(a) && fs.existsSync(a)) receive({ path: slash(path.resolve(a)), from: 'captureone' });
+  }
+}
+if (process.platform !== 'darwin') {
+  if (!app.requestSingleInstanceLock()) app.quit();
+  else { app.on('second-instance', (_e, argv) => fromArgv(argv)); app.whenReady().then(() => fromArgv(process.argv)); }
+}
 app.setAsDefaultProtocolClient('studio8');
 
 function createWindow() {
@@ -105,6 +116,7 @@ ipcMain.handle('choose', async (_e, opt) => {
   return o.files ? r.filePaths : r.filePaths[0];
 });
 
+ipcMain.handle('reveal', (_e, p) => { try { shell.showItemInFolder(path.normalize(p)); return true; } catch (e) { return false; } });
 app.whenReady().then(() => { buildMenu(); createWindow(); setTimeout(() => checkUpdate(false), 4000); });
 app.on('activate', () => { if (!win) createWindow(); });
 app.on('window-all-closed', () => app.quit());

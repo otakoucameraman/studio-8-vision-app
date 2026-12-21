@@ -6,6 +6,7 @@ const path = require('path');
 const { exec } = require('child_process');
 const { ipcRenderer, webUtils } = require('electron');
 
+const sl = (p) => String(p).replace(/\\/g, '/'); // chemins Windows écrits avec « / », comme sur Mac
 const ex = (p) => (typeof p === 'string' && p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
 const flags = (s) => ({ isFile: s.isFile(), isDirectory: s.isDirectory(), isSymbolicLink: s.isSymbolicLink() });
 
@@ -24,14 +25,15 @@ const desktop = {
     exec: (cmd, o) => new Promise((res) => exec(cmd, { timeout: (o && o.timeout) || 0, cwd: o && o.cwd, maxBuffer: 64 << 20 },
       (err, stdout, stderr) => res({ stdout: String(stdout), stderr: String(stderr), code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, signal: (err && err.signal) || null, truncated: false }))),
   },
-  os: { platform: async () => process.platform },
+  os: { platform: async () => process.platform, homedir: async () => sl(os.homedir()) },
   app: { dock: { setIcon: async () => ({ written: false }) } },
   permissions: { state: async () => 'granted' },
   install: { state: async () => 'installed' },
   // Propres à l'application Mac autonome :
-  pathFor: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch (e) { return ''; } }, // vrai chemin d'un fichier glissé-déposé
-  chooseFiles: () => ipcRenderer.invoke('choose', { files: true }),
-  chooseFolder: (title) => ipcRenderer.invoke('choose', { title }),
+  pathFor: (file) => { try { return sl(webUtils.getPathForFile(file) || ''); } catch (e) { return ''; } }, // vrai chemin d'un fichier glissé-déposé
+  chooseFiles: async () => (await ipcRenderer.invoke('choose', { files: true })).map(sl),
+  chooseFolder: async (title) => { const r = await ipcRenderer.invoke('choose', { title }); return r ? sl(r) : r; },
+  reveal: (p) => ipcRenderer.invoke('reveal', ex(p)), // montre un fichier dans le Finder ou l'Explorateur
 };
 
 window.claude = { use: async (name) => (name === 'desktop' ? desktop : null) };

@@ -1,0 +1,72 @@
+name: Application Studio 8 (Mac et PC)
+
+# Fabrique l'application de bureau à partir de la page publiée ici (index.html) :
+# Studio-8.dmg (Mac Intel et Apple Silicon), Studio-8-Setup.exe (Windows 64 bits) et le panneau Photoshop (Studio-8-Photoshop.ccx),
+# puis les publie dans la Release « app-mac » : téléchargeables sans compte GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'mac/**', 'photoshop/**', '.github/workflows/app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copier l'application dans la coquille
+        run: cp index.html mac/index.html && cp version.json mac/version.json && cat mac/version.json
+      - name: Installer les outils
+        working-directory: mac
+        run: npm install --no-audit --no-fund
+      - name: Fabriquer le DMG
+        working-directory: mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - name: Publier (Mac et panneau Photoshop)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd photoshop && zip -qr ../Studio-8-Photoshop.ccx manifest.json index.html main.js icons)
+          gh release delete app-mac --yes --cleanup-tag || true
+          gh release create app-mac mac/dist/*.dmg Studio-8-Photoshop.ccx --target "$GITHUB_SHA" \
+            --title "Studio 8 — application Mac et PC" \
+            --notes "Mac (Intel et Apple Silicon) : Studio-8.dmg, ouvrez-le et glissez Studio 8 dans Applications. PC (Windows 64 bits) : Studio-8-Setup.exe. Panneau Photoshop (Mac et PC) : Studio-8-Photoshop.ccx, double-clic pour l'installer. L'application se met ensuite à jour toute seule."
+
+  windows:
+    needs: mac
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copier l'application dans la coquille
+        shell: bash
+        run: cp index.html mac/index.html && cp version.json mac/version.json
+      - name: Installer les outils
+        working-directory: mac
+        run: npm install --no-audit --no-fund
+      - name: Fabriquer l'installateur Windows
+        working-directory: mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win
+      - name: Ajouter l'installateur Windows à la Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload app-mac mac/dist/Studio-8-Setup.exe --clobber

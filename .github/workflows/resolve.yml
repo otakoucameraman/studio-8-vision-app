@@ -1,0 +1,117 @@
+name: Plugin DaVinci Resolve (Mac et Windows)
+
+# Fabrique le plugin OpenFX « Studio 8 » pour DaVinci Resolve :
+# - Mac (Intel et Apple Silicon) : un DMG qui contient l'installateur ;
+# - Windows (64 bits) : un installateur .exe.
+# Puis publie les deux dans la Release « resolve-plugin » du dépôt.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['resolve/**', 'index.html', '.github/workflows/resolve.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resolve
+  cancel-in-progress: true
+
+env:
+  OFX_SHA: 4249fe1b590a7e65caf4b1e4693b6b53220703f5
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Mettre à jour le calcul à partir de l'application
+        shell: bash
+        run: mkdir -p app && cp index.html app/index.html && node resolve/build.js
+      - name: Récupérer les en-têtes OpenFX
+        run: |
+          git clone --quiet https://github.com/AcademySoftwareFoundation/openfx.git openfx
+          git -C openfx checkout --quiet "$OFX_SHA"
+      - name: Compiler le plugin (Intel + Apple Silicon)
+        run: |
+          B="pkgroot/Library/OFX/Plugins/Studio8Vision.ofx.bundle/Contents"
+          mkdir -p "$B/MacOS"
+          clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -bundle -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
+            -fvisibility=hidden -fobjc-arc -I openfx/include -o "$B/MacOS/Studio8Vision.ofx" resolve/ofx/plugin.cpp resolve/ofx/gpu_metal.mm \
+            -framework Metal -framework Foundation
+          cp resolve/ofx/Info.plist "$B/Info.plist"
+          mkdir -p "$B/Resources" && cp resolve/ofx/com.studio8.vision.ofx.png "$B/Resources/"
+          codesign --force --sign - "pkgroot/Library/OFX/Plugins/Studio8Vision.ofx.bundle"
+          lipo -info "$B/MacOS/Studio8Vision.ofx"
+          nm -gU "$B/MacOS/Studio8Vision.ofx" | grep Ofx
+          L="pkgroot/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/Studio 8"
+          mkdir -p "$L"
+          cp "resolve/Studio 8 Vision.dctl" "$L/"
+      - name: Essai du calcul Metal (carte graphique)
+        run: |
+          clang++ -std=c++17 -O2 -fobjc-arc -I resolve/ofx -o mtltest resolve/essais/mtltest.mm resolve/ofx/gpu_metal.mm -framework Metal -framework Foundation
+          ./mtltest
+      - name: Fabriquer l'installateur et le DMG
+        run: |
+          pkgbuild --root pkgroot --install-location / --identifier com.studio8.vision.ofx --version "1.0.${{ github.run_number }}" "Installer Studio 8.pkg"
+          mkdir dmgroot
+          mv "Installer Studio 8.pkg" dmgroot/
+          cp resolve/LISEZMOI.md "dmgroot/Lisez-moi.txt"
+          hdiutil create -volname "Studio 8 pour DaVinci Resolve" -srcfolder dmgroot -fs HFS+ -format UDZO "Studio-8-Resolve-Mac.dmg"
+          hdiutil verify "Studio-8-Resolve-Mac.dmg"
+      - name: Publier dans la Release « Plugin DaVinci Resolve »
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view resolve-plugin >/dev/null 2>&1 || gh release create resolve-plugin --target "$GITHUB_SHA" --title "Studio 8 — plugin DaVinci Resolve (Mac et Windows)" --notes "Mac : Studio-8-Resolve-Mac.dmg (Intel et Apple Silicon, calcul Metal). Windows : Studio-8-Resolve-Windows.exe (64 bits, calcul OpenCL)." || true
+          gh release upload resolve-plugin Studio-8-Resolve-Mac.dmg --clobber
+          gh release delete resolve-mac --yes --cleanup-tag || true
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Mettre à jour le calcul à partir de l'application
+        shell: bash
+        run: mkdir -p app && cp index.html app/index.html && node resolve/build.js
+      - name: Récupérer les en-têtes OpenFX
+        shell: bash
+        run: |
+          git clone --quiet https://github.com/AcademySoftwareFoundation/openfx.git openfx
+          git -C openfx checkout --quiet "$OFX_SHA"
+          git clone --quiet https://github.com/KhronosGroup/OpenCL-Headers.git clh
+          git -C clh checkout --quiet 669be0b6da0d23988025586045d9514d5a893bcd
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compiler le plugin (Windows 64 bits)
+        shell: cmd
+        run: |
+          mkdir resolve\win
+          cl /nologo /std:c++17 /O2 /fp:fast /EHsc /MT /LD /utf-8 /D_USE_MATH_DEFINES /DNOMINMAX /Iopenfx\include /Iclh resolve\ofx\plugin.cpp resolve\ofx\gpu_cl.cpp /Feresolve\win\Studio8Vision.ofx /link /DLL
+          if errorlevel 1 exit /b 1
+          dumpbin /exports resolve\win\Studio8Vision.ofx | findstr Ofx
+      - name: Fabriquer l'installateur
+        shell: cmd
+        run: |
+          cd resolve
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyVersion=1.0.${{ github.run_number }} windows.iss
+          if errorlevel 1 exit /b 1
+          dir Studio-8-Resolve-Windows.exe
+      - name: Publier dans la Release « Plugin DaVinci Resolve »
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 20
+          gh release view resolve-plugin >/dev/null 2>&1 || gh release create resolve-plugin --target "$GITHUB_SHA" --title "Studio 8 — plugin DaVinci Resolve (Mac et Windows)" --notes "Mac : Studio-8-Resolve-Mac.dmg (Intel et Apple Silicon, calcul Metal). Windows : Studio-8-Resolve-Windows.exe (64 bits, calcul OpenCL)." || true
+          gh release upload resolve-plugin resolve/Studio-8-Resolve-Windows.exe --clobber
+

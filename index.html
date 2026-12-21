@@ -524,7 +524,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 49 (16 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 50 (21 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -2016,6 +2016,7 @@ async function deskWrite(dir,blob,name){const d=name.lastIndexOf('.'),a=d>0?name
   const C=4<<20,p=dir+'/'+m,rd=async o=>new Uint8Array(await blob.slice(o,o+C).arrayBuffer());await DESK.fs.writeFile(p,await rd(0));
   for(let o=C;o<blob.size;o+=C){busy('Écriture de '+m+'…',o/blob.size);await DESK.fs.appendFile(p,await rd(o));}busy(null);xDone(p);return m;}
 async function xShow(){if(!LASTX)return;
+  if(LASTX.path&&DESK&&DESK.reveal){try{if(await DESK.reveal(LASTX.path))return;}catch(e){}} // application Mac ou PC : le Finder ou l'Explorateur s'ouvre sur le fichier
   if(LASTX.path&&DESK&&DESK.childProcess&&DESKMAC){const p=LASTX.path.replace(/^~\//,'');const q=s=>'"'+s.replace(/(["\\$`])/g,'\\$1')+'"';
     const r=await DESK.childProcess.exec('open -R '+(LASTX.path.startsWith('~/')?'"$HOME"/'+q(p):q(LASTX.path)));if(!r.code)return;}
   toast(LASTX.path?'Dernier export : '+LASTX.path.replace(/\//g,' / ').replace(/^~ \/ /,'dossier personnel / ').replace(' / Downloads / ',' / Téléchargements / '):LASTX.where,true);}
@@ -2589,7 +2590,7 @@ function vidLoop(c){const v=c.video;if(!v||cur!==c)return;const got=(now,md)=>{i
     if(md&&md.mediaTime!=null){if(c._pf!=null&&md.presentedFrames-c._pf===1&&v.playbackRate===1){const d=md.mediaTime-c._pm;if(d>.004&&d<.21){const a=c._fd||(c._fd=[]);a.push(d);if(a.length>15)a.shift();if(a.length>=5)c.fd=a.slice().sort((x,y)=>x-y)[a.length>>1];}}c._pf=md.presentedFrames;c._pm=md.mediaTime;}
     if(!(REC&&REC.hq)&&vidDecode()){c.vNew=true;invalidate();if(!c._tl)vidThumbLate(c);}vidUI();vidLoop(c);};
   if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(got);else setTimeout(()=>{if(cur===c&&c.video){if(!v.paused){if(vidDecode()){c.vNew=true;invalidate();}}vidUI();vidLoop(c);}},33);}
-const fileUrl=p=>'file://'+p.split('/').map(encodeURIComponent).join('/'),vidDirect=it=>!!(DESK&&(it.conv||(it.path&&!it.file))); // application Mac : lecture directe sur le disque (it.conv : copie de travail lisible d'une vidéo que l'appareil ne décode pas)
+const fileUrl=p=>/^[A-Za-z]:\//.test(p)?'file:///'+p.slice(0,2)+'/'+p.slice(3).split('/').map(encodeURIComponent).join('/'):'file://'+p.split('/').map(encodeURIComponent).join('/'),vidDirect=it=>!!(DESK&&(it.conv||(it.path&&!it.file))); // application Mac : lecture directe sur le disque (it.conv : copie de travail lisible d'une vidéo que l'appareil ne décode pas)
 const vidUrlOf=async it=>{if(vidDirect(it))return {url:fileUrl(it.conv||it.path),rv:()=>{}};const u=URL.createObjectURL(await fileOf(it));return {url:u,rv:()=>URL.revokeObjectURL(u)};};
 async function vidOpenIt(it,ok,tag){ // application Mac : la vidéo est lue directement sur le disque (pas de copie en mémoire) quand c'est permis
   if(vidDirect(it)){try{const im=await openVideo({url:(await vidUrlOf(it)).url},it.name,ok,tag);if(!im)return false;vidUp(im);return im;}
@@ -2780,7 +2781,7 @@ let convHome='';
 async function vidConvert(it,why,s){ // application Mac : copie de travail lisible, faite avec les outils de l'ordinateur ; l'original n'est jamais modifié
   const sh=(c,t)=>DESK.childProcess.exec(c,{timeout:t||0});
   try{busy('Préparation…',.05);
-    if(!convHome)convHome=(await sh('printf %s "$HOME"',10000)).stdout.trim();if(!convHome)throw new Error('dossier personnel introuvable');
+    if(!convHome)convHome=DESK.os&&DESK.os.homedir?await DESK.os.homedir():(await sh('printf %s "$HOME"',10000)).stdout.trim();if(!convHome)throw new Error('dossier personnel introuvable');
     const dir=convHome+(DESKMAC?'/Movies':'/Videos')+'/Studio 8/Copies de travail',st=await DESK.fs.stat(it.path),base=dir+'/'+(baseName(it.name).replace(/[^\w\-. ]+/g,'_')||'video')+'_'+Math.round(st.size/1e3).toString(36);
     let out='';for(const x of ['.mov','.mp4'])if(!out&&await DESK.fs.exists(base+x)&&(await DESK.fs.stat(base+x)).size>1000)out=base+x; // déjà convertie lors d'une séance précédente
     if(!out){const ff=((await sh('command -v ffmpeg || ls /opt/homebrew/bin/ffmpeg /usr/local/bin/ffmpeg 2>/dev/null | head -1',10000)).stdout.split('\n')[0]||'').trim(),jobs=[];
@@ -3289,7 +3290,8 @@ function deskAddPaths(paths){const first=cat.length;
 const RTN={photoshop:'Photoshop',captureone:'Capture One',resolve:'DaVinci Resolve'};
 function rtUI(){const b=$('#bBack');if(!b)return;const it=catI>=0?cat[catI]:null,on=!!(it&&it.rt&&it.path&&DESK&&!MT.on);b.hidden=!on;
   if(on)b.textContent='↩ Renvoyer'+(RTN[it.rt]?' à '+RTN[it.rt]:'');}
-function s8Open(list){if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(list);return;}
+function s8Open(list){list=(list||[]).map(o=>o&&o.path?Object.assign({},o,{path:String(o.path).replace(/\\/g,'/')}):o); // chemins Windows écrits avec « / »
+  if(!DESK){window.__s8pend=(window.__s8pend||[]).concat(list);return;}
   list=(list||[]).filter(o=>o&&o.path&&/\.(tiff?|jpe?g|png)$/i.test(o.path));if(!list.length){toast('Studio 8 reçoit des photos TIFF, JPEG ou PNG : choisissez le format TIFF dans Capture One ou Photoshop.');return;}
   if(MT.on)mtSet(false);
   let first=-1;const add=[];

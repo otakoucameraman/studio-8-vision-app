@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { padding: 12px; color: var(--uxp-host-text-color); font-size: 12px; }
+  h2 { font-size: 14px; margin: 0 0 6px; }
+  p { margin: 0 0 10px; line-height: 1.4; color: var(--uxp-host-text-color-secondary); }
+  sp-button { width: 100%; margin-bottom: 8px; }
+  #st { min-height: 32px; color: var(--uxp-host-text-color); }
+</style>
+</head>
+<body>
+  <h2>Studio 8</h2>
+  <p>Envoie l'image visible à l'application Studio 8 (par le dossier Images / Studio 8 / Photoshop, sur Mac comme sur PC). Réglez-la, puis touchez « ↩ Renvoyer à Photoshop » : elle revient ici en nouveau calque « Studio 8 ».</p>
+  <sp-button id="go" variant="cta">Ouvrir dans Studio 8</sp-button>
+  <sp-button id="stop" variant="secondary" disabled>Ne plus attendre le retour</sp-button>
+  <div id="st"></div>
+  <p id="ver"></p>
+  <script src="main.js"></script>
+</body>
+</html>

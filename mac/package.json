@@ -8,7 +8,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --mac dmg --universal --publish never"
+    "dist": "electron-builder --mac dmg --universal --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -59,6 +60,18 @@
         "role": "Editor",
         "rank": "Alternate"
       }
-    ]
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Studio-8-Setup.exe",
+      "shortcutName": "Studio 8",
+      "createDesktopShortcut": true
+    }
   }
 }
