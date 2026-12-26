@@ -51,6 +51,8 @@ jobs:
           L="pkgroot/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/Studio 8"
           mkdir -p "$L"
           cp "resolve/Studio 8 Vision.dctl" "$L/"
+          F="pkgroot/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility"
+          mkdir -p "$F" && cp "resolve/Studio 8 - Export Instagram TikTok.lua" "$F/"
       - name: Essai du calcul Metal (carte graphique)
         run: |
           clang++ -std=c++17 -O2 -fobjc-arc -I resolve/ofx -o mtltest resolve/essais/mtltest.mm resolve/ofx/gpu_metal.mm -framework Metal -framework Foundation
@@ -58,7 +60,7 @@ jobs:
       - name: Fabriquer l'installateur et le DMG
         run: |
           chmod +x resolve/mac-scripts/*
-          pkgbuild --root pkgroot --scripts resolve/mac-scripts --install-location / --identifier com.studio8.vision.ofx --version "3.0.${{ github.run_number }}" "Installer Studio 8.pkg"
+          pkgbuild --root pkgroot --scripts resolve/mac-scripts --install-location / --identifier com.studio8.vision.ofx --version "3.1.${{ github.run_number }}" "Installer Studio 8.pkg"
           mkdir dmgroot
           mv "Installer Studio 8.pkg" dmgroot/
           cp resolve/LISEZMOI.md "dmgroot/Lisez-moi.txt"
@@ -104,7 +106,7 @@ jobs:
         shell: cmd
         run: |
           cd resolve
-          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyVersion=3.0.${{ github.run_number }} windows.iss
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyVersion=3.1.${{ github.run_number }} windows.iss
           if errorlevel 1 exit /b 1
           dir Studio-8-Resolve-Windows.exe
       - name: Publier dans la Release « Plugin DaVinci Resolve »

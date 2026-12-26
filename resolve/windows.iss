@@ -27,6 +27,7 @@ Source: "win\Studio8Vision.ofx"; DestDir: "{app}\Contents\Win64"; Flags: ignorev
 Source: "ofx\com.studio8.vision.ofx.png"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion
 Source: "ofx\com.studio8.vision.ofx.png"; DestDir: "{app}\Contents\Resources"; DestName: "com.studio8.vision3.ofx.png"; Flags: ignoreversion
 Source: "Studio 8 Vision.dctl"; DestDir: "{commonappdata}\Blackmagic Design\DaVinci Resolve\Support\LUT\Studio 8"; Flags: ignoreversion
+Source: "Studio 8 - Export Instagram TikTok.lua"; DestDir: "{commonappdata}\Blackmagic Design\DaVinci Resolve\Fusion\Scripts\Utility"; Flags: ignoreversion
 
 [Code]
 // Resolve garde en mémoire la liste des plugins : la mettre de côté pour qu'il relise la nouvelle version.

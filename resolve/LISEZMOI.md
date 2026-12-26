@@ -34,6 +34,9 @@ Le panneau reprend les volets de l'application, dans le même ordre et avec les 
 ## Anciens projets
 Les nœuds posés avant la version 3.0 gardent leur rendu : ils s'appellent maintenant **Studio 8 (ancien, projets existants)**. Pour le nouveau panneau, glissez un nouveau nœud **Studio 8**.
 
+## Exporter pour Instagram et TikTok
+Montage ouvert, menu **Espace de travail → Scripts → Studio 8 - Export Instagram TikTok**. L'export part tout seul : MP4 H.264, petit côté ramené à 1080 (1080 × 1920 pour un montage vertical), cadence du montage, 15 Mb/s (20 au-dessus de 31 images par seconde), son AAC 48 kHz. Le fichier arrive dans Films (Mac) ou Vidéos (PC) → **Studio 8 Reseaux**. Cadrage, couleurs et exposition ne sont pas touchés. Instagram et TikTok réencodent toujours les vidéos reçues : ce format limite la perte, il ne la supprime pas.
+
 ## Variante DCTL
 L'installateur dépose aussi **Studio 8 Vision.dctl** dans le dossier LUT de Resolve (rubrique « Studio 8 ») : effet **DCTL** sur un nœud, puis choisir Studio 8 Vision. Nécessite DaVinci Resolve **Studio**.
 
