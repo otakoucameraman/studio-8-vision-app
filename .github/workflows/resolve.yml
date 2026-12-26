@@ -44,7 +44,7 @@ jobs:
             -fvisibility=hidden -fobjc-arc -I openfx/include -o "$B/MacOS/Studio8Vision.ofx" resolve/ofx/plugin.cpp resolve/ofx/gpu_metal.mm \
             -framework Metal -framework Foundation
           cp resolve/ofx/Info.plist "$B/Info.plist"
-          mkdir -p "$B/Resources" && cp resolve/ofx/com.studio8.vision.ofx.png "$B/Resources/"
+          mkdir -p "$B/Resources" && cp resolve/ofx/com.studio8.vision.ofx.png "$B/Resources/" && cp resolve/ofx/com.studio8.vision.ofx.png "$B/Resources/com.studio8.vision3.ofx.png"
           codesign --force --sign - "pkgroot/Library/OFX/Plugins/Studio8Vision.ofx.bundle"
           lipo -info "$B/MacOS/Studio8Vision.ofx"
           nm -gU "$B/MacOS/Studio8Vision.ofx" | grep Ofx
@@ -57,7 +57,8 @@ jobs:
           ./mtltest
       - name: Fabriquer l'installateur et le DMG
         run: |
-          pkgbuild --root pkgroot --install-location / --identifier com.studio8.vision.ofx --version "1.0.${{ github.run_number }}" "Installer Studio 8.pkg"
+          chmod +x resolve/mac-scripts/*
+          pkgbuild --root pkgroot --scripts resolve/mac-scripts --install-location / --identifier com.studio8.vision.ofx --version "3.0.${{ github.run_number }}" "Installer Studio 8.pkg"
           mkdir dmgroot
           mv "Installer Studio 8.pkg" dmgroot/
           cp resolve/LISEZMOI.md "dmgroot/Lisez-moi.txt"
@@ -103,7 +104,7 @@ jobs:
         shell: cmd
         run: |
           cd resolve
-          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyVersion=1.0.${{ github.run_number }} windows.iss
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyVersion=3.0.${{ github.run_number }} windows.iss
           if errorlevel 1 exit /b 1
           dir Studio-8-Resolve-Windows.exe
       - name: Publier dans la Release « Plugin DaVinci Resolve »

@@ -23,10 +23,48 @@ static inline float _mix(float a,float b,float t){return a+(b-a)*t;}
 #define _tex2D(t,x,y) ((t)[(y)*TW+(x)])
 struct S8Core{
   int TW=0;int TIMELINE_FRAME_INDEX=0;
-  int p_Cam=2;int p_Out=0;float p_Expo=0.0f;float p_Temp=0.0f;float p_Tint=0.0f;float p_Comp=1.0f;int p_Lens=0;float p_LensAmt=1.0f;int p_Prism=0;float p_PrN=3.0f;float p_PrAmt=0.5f;float p_PrRot=0.0f;float p_PrCen=0.3f;float p_PrSoft=0.3f;float p_PrDisp=0.4f;float p_PrSpin=0.0f;int p_Diff=0;float p_DiffStr=0.25f;float p_DiffSize=1.0f;float p_Sharp=0.0f;float p_SharpR=1.0f;float p_Clar=0.0f;int p_Stock=1;float p_Mix=1.0f;int p_Print=0;float p_PMix=1.0f;float p_LC=0.0f;float p_LM=0.0f;float p_LY=0.0f;float p_Hal=0.3f;float p_HalR=1.0f;float p_HalT=0.7f;float p_Glow=0.0f;float p_GlowR=1.0f;float p_GlowT=0.6f;float p_Grain=0.35f;float p_GrainS=1.0f;float p_GrainC=0.4f;float p_Dust=0.0f;float p_Scr=0.0f;float p_Age=0.0f;float p_Seed=1.0f;int p_Still=0;float p_Weave=0.0f;float p_Breath=0.0f;float p_Vig=0.0f;float p_Con=0.0f;float p_Sat=0.0f;float p_Fade=0.0f;float p_ZAmt=0.0f;float p_ZX=0.5f;float p_ZY=0.4f;float p_ZSize=0.18f;float p_ZRatio=1.3f;float p_ZSoft=0.35f;float p_S8Vig=0.0f;float p_S8Shape=0.5f;float p_S8Ca=0.0f;float p_S8Dist=0.0f;float p_S8Edge=0.0f;float p_S8Sph=0.0f;float p_S8Veil=0.0f;float p_S8CoatT=0.0f;float p_S8CoatG=0.0f;float p_S8Swirl=0.0f;float p_S8Streak=0.0f;float p_S8Ghost=0.0f;float p_S8Fringe=0.0f;float p_S8CornerT=0.0f;float p_S8Micro=0.0f;float p_S8Sr=0.22f;float p_S8Sg=0.5f;float p_S8Sb=1.0f;float p_S8Lock=1.0f;float p_S8Ev=0.0f;float p_S8Fin=0.0f;float p_S8Wr=1.0f;float p_S8Wg=1.0f;float p_S8Wb=1.0f;float p_S8Cg=1.0f;float p_S8Chb=0.0f;float p_S8Cya=1.0f;float p_S8Ck=3.0f;float p_S8Fade=0.0f;float p_S8Sat=1.0f;float p_S8Vib=0.0f;float p_S8HG=0.0f;float p_S8GlowSp=0.4f;float p_S8GlowTr=1.0f;float p_S8GlowTg=0.89f;float p_S8GlowTb=0.75f;float p_S8HalTr=1.0f;float p_S8HalTg=0.1f;float p_S8HalTb=0.02f;float p_S8BOn=0.0f;float p_S8BGr=1.0f;float p_S8BGg=1.0f;float p_S8BGb=1.0f;float p_S8BPiv=0.18f;float p_S8BXw=2.47f;float p_S8BCg=1.0f;float p_S8BChb=0.0f;float p_S8BCya=1.0f;float p_S8BCk=3.0f;float p_S8BHx=0.0f;float p_S8BHy=0.0f;float p_S8BHz=0.0f;float p_S8BSat=1.0f;float p_S8COn=0.0f;float p_S8CShA=0.0f;float p_S8CShB=0.0f;float p_S8CShL=0.0f;float p_S8CMiA=0.0f;float p_S8CMiB=0.0f;float p_S8CMiL=0.0f;float p_S8CHiA=0.0f;float p_S8CHiB=0.0f;float p_S8CHiL=0.0f;float p_S8CSatS=1.0f;float p_S8CSatH=1.0f;float p_S8CH0=0.0f;float p_S8CH1=0.0f;float p_S8CH2=0.0f;float p_S8CH3=0.0f;float p_S8CH4=0.0f;float p_S8CH5=0.0f;float p_S8CH6=0.0f;float p_S8CS0=0.0f;float p_S8CS1=0.0f;float p_S8CS2=0.0f;float p_S8CS3=0.0f;float p_S8CS4=0.0f;float p_S8CS5=0.0f;float p_S8CS6=0.0f;float p_S8CL0=0.0f;float p_S8CL1=0.0f;float p_S8CL2=0.0f;float p_S8CL3=0.0f;float p_S8CL4=0.0f;float p_S8CL5=0.0f;float p_S8CL6=0.0f;float p_S8ROn=0.0f;float p_S8RAT=0.0f;float p_S8RAC=0.0f;float p_S8RSat=1.0f;float p_S8RT0a=0.0f;float p_S8RT0b=1.0f;float p_S8RT1a=0.0f;float p_S8RT1b=1.0f;float p_S8RSha=0.0f;float p_S8RShb=0.0f;float p_S8RHia=0.0f;float p_S8RHib=0.0f;float p_S8FOn=0.0f;float p_S8FAmt=0.0f;float p_S8FSpd=0.5f;float p_S8FRnd=0.6f;float p_S8FCol=0.0f;
+  int p_Cam=2;int p_Out=0;float p_Expo=0.0f;float p_Temp=0.0f;float p_Tint=0.0f;float p_Comp=1.0f;int p_Lens=0;float p_LensAmt=1.0f;int p_Prism=0;float p_PrN=3.0f;float p_PrAmt=0.5f;float p_PrRot=0.0f;float p_PrCen=0.3f;float p_PrSoft=0.3f;float p_PrDisp=0.4f;float p_PrSpin=0.0f;int p_Diff=0;float p_DiffStr=0.25f;float p_DiffSize=1.0f;float p_Sharp=0.0f;float p_SharpR=1.0f;float p_Clar=0.0f;int p_Stock=1;float p_Mix=1.0f;int p_Print=0;float p_PMix=1.0f;float p_LC=0.0f;float p_LM=0.0f;float p_LY=0.0f;float p_Hal=0.3f;float p_HalR=1.0f;float p_HalT=0.7f;float p_Glow=0.0f;float p_GlowR=1.0f;float p_GlowT=0.6f;float p_Grain=0.35f;float p_GrainS=1.0f;float p_GrainC=0.4f;float p_Dust=0.0f;float p_Scr=0.0f;float p_Age=0.0f;float p_Seed=1.0f;int p_Still=0;float p_Weave=0.0f;float p_Breath=0.0f;float p_Vig=0.0f;float p_Con=0.0f;float p_Sat=0.0f;float p_Fade=0.0f;float p_ZAmt=0.0f;float p_ZX=0.5f;float p_ZY=0.4f;float p_ZSize=0.18f;float p_ZRatio=1.3f;float p_ZSoft=0.35f;float p_S8Vig=0.0f;float p_S8Shape=0.5f;float p_S8Ca=0.0f;float p_S8Dist=0.0f;float p_S8Edge=0.0f;float p_S8Sph=0.0f;float p_S8Veil=0.0f;float p_S8CoatT=0.0f;float p_S8CoatG=0.0f;float p_S8Swirl=0.0f;float p_S8Streak=0.0f;float p_S8Ghost=0.0f;float p_S8Fringe=0.0f;float p_S8CornerT=0.0f;float p_S8Micro=0.0f;float p_S8Sr=0.22f;float p_S8Sg=0.5f;float p_S8Sb=1.0f;float p_S8Lock=1.0f;float p_S8Ev=0.0f;float p_S8Fin=0.0f;float p_S8Wr=1.0f;float p_S8Wg=1.0f;float p_S8Wb=1.0f;float p_S8Cg=1.0f;float p_S8Chb=0.0f;float p_S8Cya=1.0f;float p_S8Ck=3.0f;float p_S8Fade=0.0f;float p_S8Sat=1.0f;float p_S8Vib=0.0f;float p_S8HG=0.0f;float p_S8GlowSp=0.4f;float p_S8GlowTr=1.0f;float p_S8GlowTg=0.89f;float p_S8GlowTb=0.75f;float p_S8HalTr=1.0f;float p_S8HalTg=0.1f;float p_S8HalTb=0.02f;float p_S8BOn=0.0f;float p_S8BGr=1.0f;float p_S8BGg=1.0f;float p_S8BGb=1.0f;float p_S8BPiv=0.18f;float p_S8BXw=2.47f;float p_S8BCg=1.0f;float p_S8BChb=0.0f;float p_S8BCya=1.0f;float p_S8BCk=3.0f;float p_S8BHx=0.0f;float p_S8BHy=0.0f;float p_S8BHz=0.0f;float p_S8BSat=1.0f;float p_S8COn=0.0f;float p_S8CShA=0.0f;float p_S8CShB=0.0f;float p_S8CShL=0.0f;float p_S8CMiA=0.0f;float p_S8CMiB=0.0f;float p_S8CMiL=0.0f;float p_S8CHiA=0.0f;float p_S8CHiB=0.0f;float p_S8CHiL=0.0f;float p_S8CSatS=1.0f;float p_S8CSatH=1.0f;float p_S8CH0=0.0f;float p_S8CH1=0.0f;float p_S8CH2=0.0f;float p_S8CH3=0.0f;float p_S8CH4=0.0f;float p_S8CH5=0.0f;float p_S8CH6=0.0f;float p_S8CS0=0.0f;float p_S8CS1=0.0f;float p_S8CS2=0.0f;float p_S8CS3=0.0f;float p_S8CS4=0.0f;float p_S8CS5=0.0f;float p_S8CS6=0.0f;float p_S8CL0=0.0f;float p_S8CL1=0.0f;float p_S8CL2=0.0f;float p_S8CL3=0.0f;float p_S8CL4=0.0f;float p_S8CL5=0.0f;float p_S8CL6=0.0f;float p_S8ROn=0.0f;float p_S8RAT=0.0f;float p_S8RAC=0.0f;float p_S8RSat=1.0f;float p_S8RT0a=0.0f;float p_S8RT0b=1.0f;float p_S8RT1a=0.0f;float p_S8RT1b=1.0f;float p_S8RSha=0.0f;float p_S8RShb=0.0f;float p_S8RHia=0.0f;float p_S8RHib=0.0f;float p_S8FOn=0.0f;float p_S8FAmt=0.0f;float p_S8FSpd=0.5f;float p_S8FRnd=0.6f;float p_S8FCol=0.0f;float p_S8xA=1.0f;float p_S8xZL=1.0f;float p_S8xZD=0.5f;float p_S8xZG=0.0f;float p_S8xGx=0.0f;float p_S8xGy=0.0f;float p_S8xGz=0.0f;float p_S8xPx=0.0f;float p_S8xPy=0.0f;float p_S8xBr=1.0f;float p_S8xBg=1.0f;float p_S8xBb=1.0f;float p_S8xPu=0.0f;float p_S8xFg0=1.0f;float p_S8xFg1=1.0f;float p_S8xFg2=1.0f;float p_S8xFh0=0.0f;float p_S8xFh1=0.0f;float p_S8xFh2=0.0f;float p_S8xFy0=1.0f;float p_S8xFy1=1.0f;float p_S8xFy2=1.0f;float p_S8xFt=0.0f;float p_S8xFs=1.0f;float p_S8xGN=0.0f;float p_S8xGA=0.0f;float p_S8xGL=0.6f;float p_S8xGS=0.5f;float p_S8xEv=1.0f;float p_S8xKn=0.0f;float p_S8xHr=0.0f;float p_S8xLk=0.0f;float p_S8xLo=0.0f;float p_S8xPr=0.0f;float p_S8xLs=0.0f;float p_S8xLb=1.0f;float p_S8xEd=0.0f;float p_S8xEw=0.0f;
 // STUDIO 8 VISION pour DaVinci Resolve (DCTL) - fichier fabrique par resolve/build.js, ne pas modifier a la main.
 // Chaine : camera (log -> lineaire) > exposition, balance > halation, glow > compression des hautes lumieres > pellicule
 //          > poussieres, rayures > grain > tirage, lumieres de tirage > finitions > sortie.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -290,13 +328,31 @@ inline float s8_specks(float qx,float qy,float sc,float dens,float sd,float px){
   return a;
 }
 
+// Poils et fibres : traits fins et courbes
+inline float s8_fibre(float qx,float qy,float sc,float dens,float sd,float le){
+  float gx=qx*sc+sd,gy=qy*sc+sd,ix=_floor(gx),iy=_floor(gy),fx=gx-ix,fy=gy-iy,a=0.0f;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float cx=ix+(float)i,cy=iy+(float)j;
+    if(s8_hash(cx+11.0f,cy+11.0f)<=dens){
+      float px=fx-(float)i-s8_hash(cx+5.0f,cy+5.0f),py=fy-(float)j-s8_hash(cx+9.0f,cy+9.0f),an=s8_hash(cx+2.0f,cy+2.0f)*6.2832f,ln=0.12f+0.4f*s8_hash(cx+6.0f,cy+6.0f)*s8_hash(cx+16.0f,cy+16.0f);
+      float dx=_cosf(an),dy=_sinf(an),t=px*dx+py*dy,n=py*dx-px*dy,tt=t/ln;
+      if(_fabs(tt)<=1.0f){
+        n+=ln*((s8_hash(cx+4.0f,cy+4.0f)-0.5f)*1.4f*tt*tt+(s8_hash(cx+7.0f,cy+7.0f)-0.5f)*0.5f*tt*tt*tt+0.05f*_sinf(tt*(4.0f+9.0f*s8_hash(cx+3.0f,cy+3.0f))+an));
+        float w=_fmaxf(sc*(0.0005f+0.0006f*s8_hash(cx+13.0f,cy+13.0f))*(1.0f-0.6f*tt*tt),sc/le*0.4f);
+        a=_fmaxf(a,(1.0f-s8_sstep(w*0.5f,w*1.8f,_fabs(n)))*(1.0f-s8_sstep(0.85f,1.0f,_fabs(tt)))*(0.45f+0.55f*s8_hash(cx+1.0f,cy+1.0f)));}}}
+  return a;}
 // Lecture de l image source (convertie depuis la camera) ; sur carte graphique, les deux marqueurs ci-dessous passent aussi les reglages
 #define S8XARG
 #define S8XPASS
 #define S8CAM(v,cam) s8_base(s8_cam(v,cam) S8XPASS)
 // Base de l application Studio 8 : exposition et balance, contraste autour du pivot, hautes lumieres et ombres, saturation
 inline float s8_toneP(float c,float g,float hb,float ya,float k,float piv){float x=_fmaxf(_log2f(_fmaxf(c,1e-7f)/piv),-12.0f),xp=_fmaxf(x,0.0f),yl=g*x+hb*xp*xp;return piv*_exp2f(s8_sp(ya,k)-s8_sp(ya-yl,k));}
+inline float3 s8_vid(float3 c S8XARG){ // source video : exposition, puis arrondi des hautes lumieres au-dessus du genou (comme l application)
+  if(p_S8xEv==1.0f&&p_S8xKn<=0.0f)return c;
+  c.x=_fmaxf(c.x,0.0f)*p_S8xEv;c.y=_fmaxf(c.y,0.0f)*p_S8xEv;c.z=_fmaxf(c.z,0.0f)*p_S8xEv;
+  if(p_S8xKn>0.0f){float k=p_S8xKn,s=1.0f-k;if(c.x>k)c.x=k+s*(1.0f-_expf(-(c.x-k)/s));if(c.y>k)c.y=k+s*(1.0f-_expf(-(c.y-k)/s));if(c.z>k)c.z=k+s*(1.0f-_expf(-(c.z-k)/s));}
+  return c;}
 inline float3 s8_base(float3 c S8XARG){
+  c=s8_vid(c S8XPASS);
   if(p_S8BOn<0.5f)return c;
   c.x=_fmaxf(c.x,0.0f)*p_S8BGr;c.y=_fmaxf(c.y,0.0f)*p_S8BGg;c.z=_fmaxf(c.z,0.0f)*p_S8BGb;
   if(p_S8BCg!=1.0f){float Y=_fmaxf(0.2126f*c.x+0.7152f*c.y+0.0722f*c.z,1e-6f),tY=s8_toneP(Y,p_S8BCg,p_S8BChb,p_S8BCya,p_S8BCk,p_S8BPiv);
@@ -319,7 +375,7 @@ inline float s8_mir(float u){float m=_fmod(u,2.0f);if(m<0.0f)m+=2.0f;return 1.0f
 // Prisme devant l'objectif : chaque facette montre l'image decalee ; bords fondus, leger arc-en-ciel
 inline float3 s8_prism(float qx,float qy,int ty,float n,float amt,float rot,float cen,float soft,float disp,float asp,int p_Width,int p_Height,const float* p_TexR,const float* p_TexG,const float* p_TexB,int cam S8XARG){
   if(ty<0)return s8_bil(qx,qy,p_Width,p_Height,p_TexR,p_TexG,p_TexB,cam S8XPASS);
-  float px=(qx-0.5f)*asp,py=qy-0.5f,cs=_cosf(rot),sn=_sinf(rot),rx=cs*px+sn*py,ry=-sn*px+cs*py,dax=0.0f,day=0.0f,dbx=0.0f,dby=0.0f;
+  float px=(qx-0.5f-p_S8xPx)*asp,py=qy-0.5f-p_S8xPy,cs=_cosf(rot),sn=_sinf(rot),rx=cs*px+sn*py,ry=-sn*px+cs*py,dax=0.0f,day=0.0f,dbx=0.0f,dby=0.0f;
   float w=0.0f,r=_sqrtf(rx*rx+ry*ry),sf=soft*0.08f+0.002f,cz=cen>0.0f?s8_sstep(cen*0.5f,cen*0.5f+soft*0.1f+0.004f,r):1.0f;
   if(ty==0){float seg=6.2831853f/n,f=(_atan2f(ry,rx)+3.14159265f)/seg,i=_floor(f),fr=f-i,j=fr>0.5f?i+1.0f:i-1.0f,a0=(i+0.5f)*seg-3.14159265f,a1=(j+0.5f)*seg-3.14159265f;
     dax=-_cosf(a0)*amt*0.45f;day=-_sinf(a0)*amt*0.45f;dbx=-_cosf(a1)*amt*0.45f;dby=-_sinf(a1)*amt*0.45f;w=0.5f*(1.0f-s8_sstep(0.0f,sf,_fminf(fr,1.0f-fr)*seg*_fmaxf(r,0.001f)));}
@@ -334,12 +390,23 @@ inline float3 s8_prism(float qx,float qy,int ty,float n,float amt,float rot,floa
   if(w>0.001f){float3 b=s8_bil(s8_mir(qx+ubx),s8_mir(qy+uby),p_Width,p_Height,p_TexR,p_TexG,p_TexB,cam S8XPASS);c=make_float3(_mix(c.x,b.x,w),_mix(c.y,b.y,w),_mix(c.z,b.z,w));}
   if(ty!=3&&cz<0.999f){float3 o=s8_bil(qx,qy,p_Width,p_Height,p_TexR,p_TexG,p_TexB,cam S8XPASS);c=make_float3(_mix(o.x,c.x,cz),_mix(o.y,c.y,cz),_mix(o.z,c.z,cz));}
   return c;}
+// Lumieres diffusees (halation, glow, diffusion, reflets) vues a travers le prisme : la facette du point lu
+inline float3 s8_prpos(float tx,float ty,float W,float H S8XARG){
+  float n=p_PrN,amt=p_PrAmt,rot=p_PrRot*0.01745329f,asp=W/H,qx=(tx+0.5f)/W,qy=(ty+0.5f)/H,px=(qx-0.5f-p_S8xPx)*asp,py=qy-0.5f-p_S8xPy,cs=_cosf(rot),sn=_sinf(rot);
+  float rx=cs*px+sn*py,ry=-sn*px+cs*py,r=_sqrtf(rx*rx+ry*ry),dx=0.0f,dy=0.0f;int ty_=p_Prism-1;
+  if(ty_==0){float seg=6.2831853f/n,a0=(_floor((_atan2f(ry,rx)+3.14159265f)/seg)+0.5f)*seg-3.14159265f;dx=-_cosf(a0)*amt*0.45f;dy=-_sinf(a0)*amt*0.45f;}
+  if(ty_==1)dx=-((_floor((rx/asp+0.5f)*n)+0.5f)/n-0.5f)*asp*amt;
+  if(ty_==2){float seg=3.14159265f/n,m=_fmod(_atan2f(ry,rx),2.0f*seg);if(m<0.0f)m+=2.0f*seg;float t2=_fabs(m-seg);dx=(r*_cosf(t2)-rx)*amt;dy=(r*_sinf(t2)-ry)*amt;}
+  if(ty_==3){float ax=_fabs(rx),sg=rx<0.0f?-1.0f:1.0f,rc=_fmaxf(p_PrCen,0.02f)*0.5f*asp;if(ax>=rc)dx=sg*(2.0f*rc-ax)-sg*amt*0.25f*asp-rx;}
+  if(ty_!=3&&p_PrCen>0.0f&&r<p_PrCen*0.5f+p_PrSoft*0.05f+0.002f){dx=0.0f;dy=0.0f;}
+  return make_float3(s8_mir(qx+(cs*dx-sn*dy)/asp)*W-0.5f,s8_mir(qy+sn*dx+cs*dy)*H-0.5f,0.0f);}
 // Flou en disque (n echantillons en spirale, rayon rad en pixels) ; thr>0 : seules les hautes lumieres comptent (seuil en luminance gamma 2.2)
 inline float3 s8_disc(float cx,float cy,float rad,int n,float rot,float thr,float knee,float gr,float gg,float gb,float vig,float vsh,int p_Width,int p_Height,const float* p_TexR,const float* p_TexG,const float* p_TexB,int cam S8XARG){
   float r=0.0f,g=0.0f,b=0.0f;
   for(int i=0;i<16;i++){if(i<n){float rr=rad*_sqrtf(((float)i+0.5f)/(float)n),a=rot+(float)i*2.3999632f;
     float tx=cx+_cosf(a)*rr,ty=cy+_sinf(a)*rr;
-    float3 t=s8_px((int)_round(tx),(int)_round(ty),p_Width,p_Height,p_TexR,p_TexG,p_TexB,cam S8XPASS);float vg=1.0f;
+    float lx=tx,ly=ty;if(p_S8xPr>0.5f){float3 pp=s8_prpos(tx,ty,(float)p_Width,(float)p_Height S8XPASS);lx=pp.x;ly=pp.y;}
+    float3 t=s8_px((int)_round(lx),(int)_round(ly),p_Width,p_Height,p_TexR,p_TexG,p_TexB,cam S8XPASS);float vg=1.0f;
     if(vig>0.0f){float W=(float)p_Width,H=(float)p_Height,as=W/H,nn=0.5f*_sqrtf(as*as+1.0f),qx=((tx+0.5f)/W-0.5f)*as/nn,qy=((ty+0.5f)/H-0.5f)/nn;
       vg=1.0f/(1.0f+vig*2.4f*_powf(_fminf(_sqrtf(qx*qx+qy*qy),1.3f),_mix(3.6f,1.3f,vsh)));}
     t.x*=gr*vg;t.y*=gg*vg;t.z*=gb*vg;
@@ -673,8 +740,8 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
       for(int i=0;i<40;i++){float o=(((float)i+j)/40.0f-0.5f)*4.4f*sig;
         float3 t=s8_disc(fsx+o,fsy+jy,0.0f,1,0.0f,0.9f,0.08f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);float g=_expf(-0.5f*(o/sig)*(o/sig));sr+=t.x*g;sg+=t.y*g;sb+=t.z*g;sw+=g;}
       c.x+=Lstreak*3.0f*sr/sw*Sr;c.y+=Lstreak*3.0f*sg/sw*Sg;c.z+=Lstreak*3.0f*sb/sw*Sb;}
-    if(Lghost>0.0f||Lfringe>0.0f){float qx=u0-0.5f,qy=v0-0.5f,gr=LE*0.012f;
-      if(Lghost>0.0f){float m0=-0.55f,m1=-1.3f,m2=-2.2f,m3=0.4f;
+    if(Lghost>0.0f||Lfringe>0.0f){float qx=u0-0.5f,qy=v0-0.5f,gr=LE*0.012f,gk=1.0f+p_S8xGz;
+      if(Lghost>0.0f){float m0=-0.55f*gk,m1=-1.3f/gk,m2=-2.2f*gk,m3=0.4f/gk;qx-=p_S8xGx;qy-=p_S8xGy;
         float3 g0=s8_disc((0.5f+qx*m0)*W,(0.5f+qy*m0)*H,gr,4,rot0,0.82f,0.12f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);
         float3 g1=s8_disc((0.5f+qx*m1)*W,(0.5f+qy*m1)*H,gr,4,rot0,0.82f,0.12f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);
         float3 g2=s8_disc((0.5f+qx*m2)*W,(0.5f+qy*m2)*H,gr,4,rot0,0.82f,0.12f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);
@@ -685,7 +752,7 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
         c.z+=Lghost*1.4f*(g0.z*0.5f+g1.z*i1*0.14f+g2.z*i2*0.5f+g3.z*0.8f*0.25f);}
       if(Lfringe>0.0f){float3 h=s8_disc(fsx,fsy,gr,6,rot0,0.82f,0.12f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);
         float hl=(h.x+h.y+h.z)/3.0f,k=Lfringe*1.3f*hl*(1.0f-s8_sstep(0.45f,1.1f,(c.x+c.y+c.z)/3.0f));c.x+=k*0.5f;c.y+=k*0.08f;c.z+=k;}}
-    if(zm>0.0f){float3 o=s8_px(sx,sy,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);c.x=_mix(c.x,o.x*wr,zm);c.y=_mix(c.y,o.y*wg,zm);c.z=_mix(c.z,o.z*wb,zm);}
+    if(zm>0.0f){float3 o=s8_px(sx,sy,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);float zk=zm*p_S8xZL;c.x=_mix(c.x,o.x*wr,zk);c.y=_mix(c.y,o.y*wg,zk);c.z=_mix(c.z,o.z*wb,zk);}
   }
   // ---------- Nettete et clarte ----------
   if(p_Sharp>0.0f||p_Clar!=0.0f){
@@ -709,7 +776,7 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
     else if(p_Diff==8){da=0.35f;hw=0.4f;s0=0.15f;s1=0.6f;s2=2.0f;w0=0.5f;w1=0.35f;w2=0.15f;dcon=-0.02f;tr=1.05f;tg=1.0f;tb=0.93f;}
     else if(p_Diff==9){da=0.28f;hw=0.55f;s0=0.5f;s1=1.8f;s2=5.0f;w0=0.4f;w1=0.35f;w2=0.25f;dcon=0.0f;tr=1.03f;tg=1.0f;tb=0.96f;}
     else if(p_Diff==10){da=0.2f;hw=0.88f;s0=0.8f;s1=2.5f;s2=7.0f;w0=0.4f;w1=0.35f;w2=0.25f;dcon=0.02f;tr=1.0f;tg=1.0f;tb=1.0f;}
-    float A=_fminf(0.92f,1.0f-_powf(1.0f-da,_powf(p_DiffStr,0.8f))),con=dcon*_fminf(2.0f,_powf(p_DiffStr,0.6f)),ws=w0+w1+w2;
+    float A=_fminf(0.92f,(1.0f-_powf(1.0f-da,_powf(p_DiffStr,0.8f)))*p_S8xA),con=dcon*_fminf(2.0f,_powf(p_DiffStr,0.6f))*p_S8xA,ws=w0+w1+w2;
     float lr_=0.0f,lg_=0.0f,lb_=0.0f,hr=0.0f,hg=0.0f,hb=0.0f;
     for(int k=0;k<3;k++){float sg=(k==0?s0:(k==1?s1:s2))/100.0f*p_DiffSize*LE,wk=(k==0?w0:(k==1?w1:w2))/ws;
       float3 L=s8_disc(fsx,fsy,2.0f*sg,10,rot0+(float)k*0.9f,0.0f,0.0f,lgr,lgg,lgb,lvig,Lshape,p_Width,p_Height,p_TexR,p_TexG,p_TexB,p_Cam S8XPASS);lr_+=L.x*wk;lg_+=L.y*wk;lb_+=L.z*wk;
@@ -749,7 +816,7 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
     if(p_Hal>0.0f){float h=hr/24.0f*p_Hal*1.6f;c.x+=h;c.y+=h*0.102f;c.z+=h*0.023f;}
     if(p_Glow>0.0f){float a=p_Glow*0.6f;c.x=c.x*(1.0f-a*0.5f)+gr/24.0f*a*1.3f;c.y=c.y*(1.0f-a*0.5f)+gg/24.0f*a*1.3f;c.z=c.z*(1.0f-a*0.5f)+gb/24.0f*a*1.3f;}
   }
-  if(zm>0.0f){float k=zm*0.5f;c.x=_mix(c.x,cS.x,k);c.y=_mix(c.y,cS.y,k);c.z=_mix(c.z,cS.z,k);}
+  if(zm>0.0f){float k=zm*p_S8xZD;c.x=_mix(c.x,cS.x,k);c.y=_mix(c.y,cS.y,k);c.z=_mix(c.z,cS.z,k);}
   // Vignettage
   float ux=((float)p_X+0.5f)/W,uy=((float)p_Y+0.5f)/H,qx=ux*W/LE,qy=uy*H/LE;
   if(p_Vig>0.0f){float dx=(ux-0.5f)*W/LE,dy=(uy-0.5f)*H/LE,r2=(dx*dx+dy*dy)*4.0f,v=1.0f/(1.0f+p_Vig*1.2f*r2);v*=v;c.x*=v;c.y*=v;c.z*=v;}
@@ -833,6 +900,8 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
   else if(p_Stock==66){Fg0=1.12f;Fg1=1.12f;Fg2=1.12f;Fhb0=0.047486f;Fhb1=0.047486f;Fhb2=0.047486f;Fya0=2.542262f;Fya1=2.542262f;Fya2=2.542262f;Fbal0=0.0f;Fbal1=0.0f;Fbal2=0.0f;Fst0=0.0f;Fst1=0.0f;Fst2=0.0f;Fht0=0.0f;Fht1=0.0f;Fht2=0.0f;Ftoe=0.15f;Fk=2.91f;Fbl=0.0f;fx=0.0f;isbw=1;bw0=0.62f;bw1=0.33f;bw2=0.05f;fsat=0.932836f;fssh=1.0f;fshi=1.0f;fdens=0.0f;fgr=1.4f;fgs=1.0f;}
   else if(p_Stock==67){Fg0=1.15f;Fg1=1.15f;Fg2=1.15f;Fhb0=0.028415f;Fhb1=0.028415f;Fhb2=0.028415f;Fya0=2.539616f;Fya1=2.539616f;Fya2=2.539616f;Fbal0=0.0f;Fbal1=0.0f;Fbal2=0.0f;Fst0=0.0f;Fst1=0.0f;Fst2=0.0f;Fht0=0.0f;Fht1=0.0f;Fht2=0.0f;Ftoe=0.2f;Fk=3.1f;Fbl=0.0f;fx=0.0f;isbw=1;bw0=0.45f;bw1=1.05f;bw2=-0.5f;fsat=0.917431f;fssh=1.0f;fshi=1.0f;fdens=0.0f;fgr=1.8f;fgs=1.1f;}
   else if(p_Stock==68){Fg0=1.25f;Fg1=1.25f;Fg2=1.25f;Fhb0=0.0f;Fhb1=0.0f;Fhb2=0.0f;Fya0=2.503619f;Fya1=2.503619f;Fya2=2.503619f;Fbal0=0.0f;Fbal1=0.0f;Fbal2=0.0f;Fst0=0.0f;Fst1=0.0f;Fst2=0.0f;Fht0=0.0f;Fht1=0.0f;Fht2=0.0f;Ftoe=0.4f;Fk=3.67f;Fbl=0.0f;fx=0.0f;isbw=1;bw0=0.29f;bw1=0.44f;bw2=0.27f;fsat=0.869565f;fssh=1.0f;fshi=1.0f;fdens=0.0f;fgr=0.7f;fgs=1.0f;}
+  if(isbw==1){bw0*=p_S8xBr;bw1*=p_S8xBg;bw2*=p_S8xBb;float bs=_fmaxf(bw0+bw1+bw2,1e-4f);if(p_S8xBr!=1.0f||p_S8xBg!=1.0f||p_S8xBb!=1.0f){bw0/=bs;bw1/=bs;bw2/=bs;}} // filtre de prise de vue
+  if(p_S8xPu>0.5f){Fg0=p_S8xFg0;Fg1=p_S8xFg1;Fg2=p_S8xFg2;Fhb0=p_S8xFh0;Fhb1=p_S8xFh1;Fhb2=p_S8xFh2;Fya0=p_S8xFy0;Fya1=p_S8xFy1;Fya2=p_S8xFy2;Ftoe=p_S8xFt;fsat=p_S8xFs;} // film pousse ou retenu
   if(p_Mix>0.0f){
     float d=1.0f+fx,o=-fx*0.5f;
     float fr=_fmaxf(d*c.x+o*c.y+o*c.z,0.0f),fg=_fmaxf(o*c.x+d*c.y+o*c.z,0.0f),fb=_fmaxf(o*c.x+o*c.y+d*c.z,0.0f);
@@ -860,11 +929,16 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
   // ---------- Usure : couleurs passees, poussieres, rayures ----------
   if(p_Age>0.0f){float l=0.2126f*c.x+0.7152f*c.y+0.0722f*c.z;
     c.x=_mix(c.x,l,0.35f*p_Age)*_mix(1.0f,1.08f,p_Age)+p_Age*0.035f;c.y=_mix(c.y,l,0.35f*p_Age)*_mix(1.0f,0.98f,p_Age)+p_Age*0.02f;c.z=_mix(c.z,l,0.35f*p_Age)*_mix(1.0f,0.8f,p_Age)+p_Age*0.012f;}
+  if(p_S8xLk>0.0f){float a=s8_hash(sd,1.0f)*6.2832f,dx=_cosf(a),dy=_sinf(a),qu=ux-dy*p_S8xLs,qv=uy+dx*p_S8xLs,t=(ux-0.5f)*dx+(uy-0.5f)*dy+0.5f; // fuite de lumiere
+    float n=s8_vn(qu*2.5f+sd,qv*2.5f+sd)+0.5f*s8_vn(qu*6.0f+sd*2.0f,qv*6.0f+sd*2.0f),m=s8_sstep(0.55f,1.15f,t+n*0.35f-0.25f+p_S8xLo),k=m*p_S8xLk*1.4f*p_S8xLb;
+    c.x+=k*_fmaxf(1.0f-c.x*0.6f,0.0f);c.y+=k*_mix(0.25f,0.75f,m)*_fmaxf(1.0f-c.y*0.6f,0.0f);c.z+=k*_mix(0.05f,0.3f,m)*_fmaxf(1.0f-c.z*0.6f,0.0f);}
   if(p_Dust>0.0f){float fs=sd+frame*7.13f;
     float a=_fmaxf(s8_specks(qx,qy,70.0f,p_Dust*0.007f,fs,70.0f/LE*0.6f),_fmaxf(s8_specks(0.8f*qx+0.6f*qy,-0.6f*qx+0.8f*qy,160.0f,p_Dust*0.006f,fs+3.0f,160.0f/LE*0.6f),s8_specks(0.28f*qx-0.96f*qy,0.96f*qx+0.28f*qy,330.0f,p_Dust*0.004f,fs+7.0f,330.0f/LE*0.6f)));
     float dk=s8_specks(0.28f*qx-0.96f*qy,0.96f*qx+0.28f*qy,120.0f,p_Dust*0.002f,fs+13.0f,120.0f/LE*0.6f);
     float wl=_fmaxf(1.0f,0.2126f*c.x+0.7152f*c.y+0.0722f*c.z);
     c.x=_mix(c.x,wl,a*0.88f)*(1.0f-dk*0.8f);c.y=_mix(c.y,0.97f*wl,a*0.88f)*(1.0f-dk*0.8f);c.z=_mix(c.z,0.93f*wl,a*0.88f)*(1.0f-dk*0.8f);}
+  if(p_S8xHr>0.0f){float fs=sd+frame*5.77f,a=_fmaxf(s8_fibre(qx,qy,3.2f,p_S8xHr*0.3f,fs,LE),s8_fibre(0.8f*qx+0.6f*qy,-0.6f*qx+0.8f*qy,7.5f,p_S8xHr*0.22f,fs+5.0f,LE))*0.85f; // poils et fibres
+    c.x=_mix(c.x,1.0f,a);c.y=_mix(c.y,0.98f,a);c.z=_mix(c.z,0.95f,a);}
   if(p_Scr>0.0f){float fs=sd+_floor(frame/9.0f)*3.7f;
     for(int k=0;k<4;k++){float fk=(float)k,sc=k==0?5.0f:(k==1?11.0f:(k==2?19.0f:8.0f));
       float u=qx,v=qy;if(k==3){u=0.28f*qx-0.96f*qy+0.3f;v=0.96f*qx+0.28f*qy+0.3f;}if(k==1)u+=v*0.035f;
@@ -884,7 +958,20 @@ inline float3 transform(int p_Width, int p_Height, int p_X, int p_Y, const float
     }
   }
   // ---------- Grain (suit le grain propre a la pellicule, change a chaque image) ----------
-  if(p_Grain>0.0f){
+  if(p_S8xEd>0.0f){float ex=_fminf(ux,1.0f-ux)*W/LE,ey=_fminf(uy,1.0f-uy)*H/LE,e=_fminf(ex,ey); // bords du film
+    e+=(s8_vn(qx*45.0f+sd,qy*45.0f+sd)-0.5f)*0.012f+(s8_vn(qx*9.0f+sd,qy*9.0f+sd)-0.5f)*0.022f*p_S8xEd;float w=0.012f+p_S8xEd*0.05f;
+    float k=1.0f-0.45f*p_S8xEd*(1.0f-p_S8xEw)*(1.0f-s8_sstep(w,w*3.5f,e)),m=1.0f-s8_sstep(w*0.65f,w,e);c.x=_mix(c.x*k,p_S8xEw,m);c.y=_mix(c.y*k,p_S8xEw,m);c.z=_mix(c.z*k,p_S8xEw,m);}
+  if(p_Grain>0.0f&&p_S8xGN>0.0f){ // grain calcule comme dans l application : trois tailles melangees, format du film, nettete
+    float n0=0.0f,n1=0.0f,n2=0.0f,tw=0.0f;
+    for(int k=0;k<3;k++){float fr=p_S8xGN*(k==0?0.55f:(k==1?1.0f:1.9f)),w=k==0?(1.0f-p_S8xGS)*0.9f:(k==1?1.0f:p_S8xGS*1.2f+0.15f),ef=_fminf(fr,LE*0.62f),an=(float)k*1.1f+0.3f,ca=_cosf(an),sa=_sinf(an);
+      float gx=(ca*qx+sa*qy)*ef+(float)k*17.31f+_fmod(frame,997.0f)*31.7f,gy=(ca*qy-sa*qx)*ef+(float)k*17.31f+_fmod(frame,991.0f)*17.3f;float q=w*(ef/fr);
+      n0+=q*(2.0f*s8_vn(gx,gy)-1.0f);n1+=q*(2.0f*s8_vn(gx+113.0f,gy+71.0f)-1.0f);n2+=q*(2.0f*s8_vn(gx+57.0f,gy+201.0f)-1.0f);tw+=w*w;}
+    float nk=1.9f/_sqrtf(tw),gc=isbw==1&&p_Mix>0.6f?0.0f:p_GrainC*0.7f;n0*=nk;n1=_mix(n0,n1*nk,gc);n2=_mix(n0,n2*nk,gc);
+    float vr=_powf(_fmaxf(c.x,0.0f),1.0f/2.2f),vg=_powf(_fmaxf(c.y,0.0f),1.0f/2.2f),vb=_powf(_fmaxf(c.z,0.0f),1.0f/2.2f),l=_clampf(0.2126f*vr+0.7152f*vg+0.0722f*vb,0.0f,1.0f);
+    float amp=p_S8xGA*(1.0f-zm*p_S8xZG)*_mix(1.0f,0.25f+0.75f*4.0f*l*(1.0f-l)*(1.15f-0.3f*l),p_S8xGL);
+    c.x=_powf(_fmaxf(vr+n0*amp,0.0f),2.2f);c.y=_powf(_fmaxf(vg+n1*amp,0.0f),2.2f);c.z=_powf(_fmaxf(vb+n2*amp,0.0f),2.2f);
+  }
+  else if(p_Grain>0.0f){
     float sz=_fmaxf(LE/1500.0f*p_GrainS*fgs,0.6f),gx=(float)p_X/sz+frame*31.7f,gy=(float)p_Y/sz+frame*17.3f;
     float n0=s8_vn(gx,gy)+s8_vn(gx*2.03f+41.0f,gy*2.03f+17.0f)-1.0f;
     float n1=s8_vn(gx+113.0f,gy+71.0f)+s8_vn(gx*2.03f+7.0f,gy*2.03f+91.0f)-1.0f;
@@ -1137,8 +1224,46 @@ static const S8Param S8_PARAMS[]={
   {"p_S8FAmt","Studio 8 - FAmt",0,0,-400,400,"","Studio 8 (cache)"},
   {"p_S8FSpd","Studio 8 - FSpd",0,0.5,-400,400,"","Studio 8 (cache)"},
   {"p_S8FRnd","Studio 8 - FRnd",0,0.6,-400,400,"","Studio 8 (cache)"},
-  {"p_S8FCol","Studio 8 - FCol",0,0,-400,400,"","Studio 8 (cache)"}
+  {"p_S8FCol","Studio 8 - FCol",0,0,-400,400,"","Studio 8 (cache)"},
+  {"p_S8xA","Studio 8 - xA",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xZL","Studio 8 - xZL",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xZD","Studio 8 - xZD",0,0.5,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xZG","Studio 8 - xZG",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGx","Studio 8 - xGx",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGy","Studio 8 - xGy",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGz","Studio 8 - xGz",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xPx","Studio 8 - xPx",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xPy","Studio 8 - xPy",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xBr","Studio 8 - xBr",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xBg","Studio 8 - xBg",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xBb","Studio 8 - xBb",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xPu","Studio 8 - xPu",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFg0","Studio 8 - xFg0",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFg1","Studio 8 - xFg1",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFg2","Studio 8 - xFg2",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFh0","Studio 8 - xFh0",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFh1","Studio 8 - xFh1",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFh2","Studio 8 - xFh2",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFy0","Studio 8 - xFy0",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFy1","Studio 8 - xFy1",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFy2","Studio 8 - xFy2",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFt","Studio 8 - xFt",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xFs","Studio 8 - xFs",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGN","Studio 8 - xGN",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGA","Studio 8 - xGA",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGL","Studio 8 - xGL",0,0.6,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xGS","Studio 8 - xGS",0,0.5,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xEv","Studio 8 - xEv",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xKn","Studio 8 - xKn",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xHr","Studio 8 - xHr",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xLk","Studio 8 - xLk",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xLo","Studio 8 - xLo",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xPr","Studio 8 - xPr",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xLs","Studio 8 - xLs",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xLb","Studio 8 - xLb",0,1,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xEd","Studio 8 - xEd",0,0,-9000,9000,"","Studio 8 (cache)"},
+  {"p_S8xEw","Studio 8 - xEw",0,0,-9000,9000,"","Studio 8 (cache)"}
 };
-static const int S8_NPARAMS=158;
+static const int S8_NPARAMS=196;
 static const int S8_LINEAR_CAM=20;
-static inline void s8_set(S8Core&c,int i,double v){switch(i){case 0:c.p_Cam=(int)v;break;case 1:c.p_Out=(int)v;break;case 2:c.p_Expo=(float)v;break;case 3:c.p_Temp=(float)v;break;case 4:c.p_Tint=(float)v;break;case 5:c.p_Comp=(float)v;break;case 6:c.p_Lens=(int)v;break;case 7:c.p_LensAmt=(float)v;break;case 8:c.p_Prism=(int)v;break;case 9:c.p_PrN=(float)v;break;case 10:c.p_PrAmt=(float)v;break;case 11:c.p_PrRot=(float)v;break;case 12:c.p_PrCen=(float)v;break;case 13:c.p_PrSoft=(float)v;break;case 14:c.p_PrDisp=(float)v;break;case 15:c.p_PrSpin=(float)v;break;case 16:c.p_Diff=(int)v;break;case 17:c.p_DiffStr=(float)v;break;case 18:c.p_DiffSize=(float)v;break;case 19:c.p_Sharp=(float)v;break;case 20:c.p_SharpR=(float)v;break;case 21:c.p_Clar=(float)v;break;case 22:c.p_Stock=(int)v;break;case 23:c.p_Mix=(float)v;break;case 24:c.p_Print=(int)v;break;case 25:c.p_PMix=(float)v;break;case 26:c.p_LC=(float)v;break;case 27:c.p_LM=(float)v;break;case 28:c.p_LY=(float)v;break;case 29:c.p_Hal=(float)v;break;case 30:c.p_HalR=(float)v;break;case 31:c.p_HalT=(float)v;break;case 32:c.p_Glow=(float)v;break;case 33:c.p_GlowR=(float)v;break;case 34:c.p_GlowT=(float)v;break;case 35:c.p_Grain=(float)v;break;case 36:c.p_GrainS=(float)v;break;case 37:c.p_GrainC=(float)v;break;case 38:c.p_Dust=(float)v;break;case 39:c.p_Scr=(float)v;break;case 40:c.p_Age=(float)v;break;case 41:c.p_Seed=(float)v;break;case 42:c.p_Still=(int)v;break;case 43:c.p_Weave=(float)v;break;case 44:c.p_Breath=(float)v;break;case 45:c.p_Vig=(float)v;break;case 46:c.p_Con=(float)v;break;case 47:c.p_Sat=(float)v;break;case 48:c.p_Fade=(float)v;break;case 49:c.p_ZAmt=(float)v;break;case 50:c.p_ZX=(float)v;break;case 51:c.p_ZY=(float)v;break;case 52:c.p_ZSize=(float)v;break;case 53:c.p_ZRatio=(float)v;break;case 54:c.p_ZSoft=(float)v;break;case 55:c.p_S8Vig=(float)v;break;case 56:c.p_S8Shape=(float)v;break;case 57:c.p_S8Ca=(float)v;break;case 58:c.p_S8Dist=(float)v;break;case 59:c.p_S8Edge=(float)v;break;case 60:c.p_S8Sph=(float)v;break;case 61:c.p_S8Veil=(float)v;break;case 62:c.p_S8CoatT=(float)v;break;case 63:c.p_S8CoatG=(float)v;break;case 64:c.p_S8Swirl=(float)v;break;case 65:c.p_S8Streak=(float)v;break;case 66:c.p_S8Ghost=(float)v;break;case 67:c.p_S8Fringe=(float)v;break;case 68:c.p_S8CornerT=(float)v;break;case 69:c.p_S8Micro=(float)v;break;case 70:c.p_S8Sr=(float)v;break;case 71:c.p_S8Sg=(float)v;break;case 72:c.p_S8Sb=(float)v;break;case 73:c.p_S8Lock=(float)v;break;case 74:c.p_S8Ev=(float)v;break;case 75:c.p_S8Fin=(float)v;break;case 76:c.p_S8Wr=(float)v;break;case 77:c.p_S8Wg=(float)v;break;case 78:c.p_S8Wb=(float)v;break;case 79:c.p_S8Cg=(float)v;break;case 80:c.p_S8Chb=(float)v;break;case 81:c.p_S8Cya=(float)v;break;case 82:c.p_S8Ck=(float)v;break;case 83:c.p_S8Fade=(float)v;break;case 84:c.p_S8Sat=(float)v;break;case 85:c.p_S8Vib=(float)v;break;case 86:c.p_S8HG=(float)v;break;case 87:c.p_S8GlowSp=(float)v;break;case 88:c.p_S8GlowTr=(float)v;break;case 89:c.p_S8GlowTg=(float)v;break;case 90:c.p_S8GlowTb=(float)v;break;case 91:c.p_S8HalTr=(float)v;break;case 92:c.p_S8HalTg=(float)v;break;case 93:c.p_S8HalTb=(float)v;break;case 94:c.p_S8BOn=(float)v;break;case 95:c.p_S8BGr=(float)v;break;case 96:c.p_S8BGg=(float)v;break;case 97:c.p_S8BGb=(float)v;break;case 98:c.p_S8BPiv=(float)v;break;case 99:c.p_S8BXw=(float)v;break;case 100:c.p_S8BCg=(float)v;break;case 101:c.p_S8BChb=(float)v;break;case 102:c.p_S8BCya=(float)v;break;case 103:c.p_S8BCk=(float)v;break;case 104:c.p_S8BHx=(float)v;break;case 105:c.p_S8BHy=(float)v;break;case 106:c.p_S8BHz=(float)v;break;case 107:c.p_S8BSat=(float)v;break;case 108:c.p_S8COn=(float)v;break;case 109:c.p_S8CShA=(float)v;break;case 110:c.p_S8CShB=(float)v;break;case 111:c.p_S8CShL=(float)v;break;case 112:c.p_S8CMiA=(float)v;break;case 113:c.p_S8CMiB=(float)v;break;case 114:c.p_S8CMiL=(float)v;break;case 115:c.p_S8CHiA=(float)v;break;case 116:c.p_S8CHiB=(float)v;break;case 117:c.p_S8CHiL=(float)v;break;case 118:c.p_S8CSatS=(float)v;break;case 119:c.p_S8CSatH=(float)v;break;case 120:c.p_S8CH0=(float)v;break;case 121:c.p_S8CH1=(float)v;break;case 122:c.p_S8CH2=(float)v;break;case 123:c.p_S8CH3=(float)v;break;case 124:c.p_S8CH4=(float)v;break;case 125:c.p_S8CH5=(float)v;break;case 126:c.p_S8CH6=(float)v;break;case 127:c.p_S8CS0=(float)v;break;case 128:c.p_S8CS1=(float)v;break;case 129:c.p_S8CS2=(float)v;break;case 130:c.p_S8CS3=(float)v;break;case 131:c.p_S8CS4=(float)v;break;case 132:c.p_S8CS5=(float)v;break;case 133:c.p_S8CS6=(float)v;break;case 134:c.p_S8CL0=(float)v;break;case 135:c.p_S8CL1=(float)v;break;case 136:c.p_S8CL2=(float)v;break;case 137:c.p_S8CL3=(float)v;break;case 138:c.p_S8CL4=(float)v;break;case 139:c.p_S8CL5=(float)v;break;case 140:c.p_S8CL6=(float)v;break;case 141:c.p_S8ROn=(float)v;break;case 142:c.p_S8RAT=(float)v;break;case 143:c.p_S8RAC=(float)v;break;case 144:c.p_S8RSat=(float)v;break;case 145:c.p_S8RT0a=(float)v;break;case 146:c.p_S8RT0b=(float)v;break;case 147:c.p_S8RT1a=(float)v;break;case 148:c.p_S8RT1b=(float)v;break;case 149:c.p_S8RSha=(float)v;break;case 150:c.p_S8RShb=(float)v;break;case 151:c.p_S8RHia=(float)v;break;case 152:c.p_S8RHib=(float)v;break;case 153:c.p_S8FOn=(float)v;break;case 154:c.p_S8FAmt=(float)v;break;case 155:c.p_S8FSpd=(float)v;break;case 156:c.p_S8FRnd=(float)v;break;case 157:c.p_S8FCol=(float)v;break;}}
+static inline void s8_set(S8Core&c,int i,double v){switch(i){case 0:c.p_Cam=(int)v;break;case 1:c.p_Out=(int)v;break;case 2:c.p_Expo=(float)v;break;case 3:c.p_Temp=(float)v;break;case 4:c.p_Tint=(float)v;break;case 5:c.p_Comp=(float)v;break;case 6:c.p_Lens=(int)v;break;case 7:c.p_LensAmt=(float)v;break;case 8:c.p_Prism=(int)v;break;case 9:c.p_PrN=(float)v;break;case 10:c.p_PrAmt=(float)v;break;case 11:c.p_PrRot=(float)v;break;case 12:c.p_PrCen=(float)v;break;case 13:c.p_PrSoft=(float)v;break;case 14:c.p_PrDisp=(float)v;break;case 15:c.p_PrSpin=(float)v;break;case 16:c.p_Diff=(int)v;break;case 17:c.p_DiffStr=(float)v;break;case 18:c.p_DiffSize=(float)v;break;case 19:c.p_Sharp=(float)v;break;case 20:c.p_SharpR=(float)v;break;case 21:c.p_Clar=(float)v;break;case 22:c.p_Stock=(int)v;break;case 23:c.p_Mix=(float)v;break;case 24:c.p_Print=(int)v;break;case 25:c.p_PMix=(float)v;break;case 26:c.p_LC=(float)v;break;case 27:c.p_LM=(float)v;break;case 28:c.p_LY=(float)v;break;case 29:c.p_Hal=(float)v;break;case 30:c.p_HalR=(float)v;break;case 31:c.p_HalT=(float)v;break;case 32:c.p_Glow=(float)v;break;case 33:c.p_GlowR=(float)v;break;case 34:c.p_GlowT=(float)v;break;case 35:c.p_Grain=(float)v;break;case 36:c.p_GrainS=(float)v;break;case 37:c.p_GrainC=(float)v;break;case 38:c.p_Dust=(float)v;break;case 39:c.p_Scr=(float)v;break;case 40:c.p_Age=(float)v;break;case 41:c.p_Seed=(float)v;break;case 42:c.p_Still=(int)v;break;case 43:c.p_Weave=(float)v;break;case 44:c.p_Breath=(float)v;break;case 45:c.p_Vig=(float)v;break;case 46:c.p_Con=(float)v;break;case 47:c.p_Sat=(float)v;break;case 48:c.p_Fade=(float)v;break;case 49:c.p_ZAmt=(float)v;break;case 50:c.p_ZX=(float)v;break;case 51:c.p_ZY=(float)v;break;case 52:c.p_ZSize=(float)v;break;case 53:c.p_ZRatio=(float)v;break;case 54:c.p_ZSoft=(float)v;break;case 55:c.p_S8Vig=(float)v;break;case 56:c.p_S8Shape=(float)v;break;case 57:c.p_S8Ca=(float)v;break;case 58:c.p_S8Dist=(float)v;break;case 59:c.p_S8Edge=(float)v;break;case 60:c.p_S8Sph=(float)v;break;case 61:c.p_S8Veil=(float)v;break;case 62:c.p_S8CoatT=(float)v;break;case 63:c.p_S8CoatG=(float)v;break;case 64:c.p_S8Swirl=(float)v;break;case 65:c.p_S8Streak=(float)v;break;case 66:c.p_S8Ghost=(float)v;break;case 67:c.p_S8Fringe=(float)v;break;case 68:c.p_S8CornerT=(float)v;break;case 69:c.p_S8Micro=(float)v;break;case 70:c.p_S8Sr=(float)v;break;case 71:c.p_S8Sg=(float)v;break;case 72:c.p_S8Sb=(float)v;break;case 73:c.p_S8Lock=(float)v;break;case 74:c.p_S8Ev=(float)v;break;case 75:c.p_S8Fin=(float)v;break;case 76:c.p_S8Wr=(float)v;break;case 77:c.p_S8Wg=(float)v;break;case 78:c.p_S8Wb=(float)v;break;case 79:c.p_S8Cg=(float)v;break;case 80:c.p_S8Chb=(float)v;break;case 81:c.p_S8Cya=(float)v;break;case 82:c.p_S8Ck=(float)v;break;case 83:c.p_S8Fade=(float)v;break;case 84:c.p_S8Sat=(float)v;break;case 85:c.p_S8Vib=(float)v;break;case 86:c.p_S8HG=(float)v;break;case 87:c.p_S8GlowSp=(float)v;break;case 88:c.p_S8GlowTr=(float)v;break;case 89:c.p_S8GlowTg=(float)v;break;case 90:c.p_S8GlowTb=(float)v;break;case 91:c.p_S8HalTr=(float)v;break;case 92:c.p_S8HalTg=(float)v;break;case 93:c.p_S8HalTb=(float)v;break;case 94:c.p_S8BOn=(float)v;break;case 95:c.p_S8BGr=(float)v;break;case 96:c.p_S8BGg=(float)v;break;case 97:c.p_S8BGb=(float)v;break;case 98:c.p_S8BPiv=(float)v;break;case 99:c.p_S8BXw=(float)v;break;case 100:c.p_S8BCg=(float)v;break;case 101:c.p_S8BChb=(float)v;break;case 102:c.p_S8BCya=(float)v;break;case 103:c.p_S8BCk=(float)v;break;case 104:c.p_S8BHx=(float)v;break;case 105:c.p_S8BHy=(float)v;break;case 106:c.p_S8BHz=(float)v;break;case 107:c.p_S8BSat=(float)v;break;case 108:c.p_S8COn=(float)v;break;case 109:c.p_S8CShA=(float)v;break;case 110:c.p_S8CShB=(float)v;break;case 111:c.p_S8CShL=(float)v;break;case 112:c.p_S8CMiA=(float)v;break;case 113:c.p_S8CMiB=(float)v;break;case 114:c.p_S8CMiL=(float)v;break;case 115:c.p_S8CHiA=(float)v;break;case 116:c.p_S8CHiB=(float)v;break;case 117:c.p_S8CHiL=(float)v;break;case 118:c.p_S8CSatS=(float)v;break;case 119:c.p_S8CSatH=(float)v;break;case 120:c.p_S8CH0=(float)v;break;case 121:c.p_S8CH1=(float)v;break;case 122:c.p_S8CH2=(float)v;break;case 123:c.p_S8CH3=(float)v;break;case 124:c.p_S8CH4=(float)v;break;case 125:c.p_S8CH5=(float)v;break;case 126:c.p_S8CH6=(float)v;break;case 127:c.p_S8CS0=(float)v;break;case 128:c.p_S8CS1=(float)v;break;case 129:c.p_S8CS2=(float)v;break;case 130:c.p_S8CS3=(float)v;break;case 131:c.p_S8CS4=(float)v;break;case 132:c.p_S8CS5=(float)v;break;case 133:c.p_S8CS6=(float)v;break;case 134:c.p_S8CL0=(float)v;break;case 135:c.p_S8CL1=(float)v;break;case 136:c.p_S8CL2=(float)v;break;case 137:c.p_S8CL3=(float)v;break;case 138:c.p_S8CL4=(float)v;break;case 139:c.p_S8CL5=(float)v;break;case 140:c.p_S8CL6=(float)v;break;case 141:c.p_S8ROn=(float)v;break;case 142:c.p_S8RAT=(float)v;break;case 143:c.p_S8RAC=(float)v;break;case 144:c.p_S8RSat=(float)v;break;case 145:c.p_S8RT0a=(float)v;break;case 146:c.p_S8RT0b=(float)v;break;case 147:c.p_S8RT1a=(float)v;break;case 148:c.p_S8RT1b=(float)v;break;case 149:c.p_S8RSha=(float)v;break;case 150:c.p_S8RShb=(float)v;break;case 151:c.p_S8RHia=(float)v;break;case 152:c.p_S8RHib=(float)v;break;case 153:c.p_S8FOn=(float)v;break;case 154:c.p_S8FAmt=(float)v;break;case 155:c.p_S8FSpd=(float)v;break;case 156:c.p_S8FRnd=(float)v;break;case 157:c.p_S8FCol=(float)v;break;case 158:c.p_S8xA=(float)v;break;case 159:c.p_S8xZL=(float)v;break;case 160:c.p_S8xZD=(float)v;break;case 161:c.p_S8xZG=(float)v;break;case 162:c.p_S8xGx=(float)v;break;case 163:c.p_S8xGy=(float)v;break;case 164:c.p_S8xGz=(float)v;break;case 165:c.p_S8xPx=(float)v;break;case 166:c.p_S8xPy=(float)v;break;case 167:c.p_S8xBr=(float)v;break;case 168:c.p_S8xBg=(float)v;break;case 169:c.p_S8xBb=(float)v;break;case 170:c.p_S8xPu=(float)v;break;case 171:c.p_S8xFg0=(float)v;break;case 172:c.p_S8xFg1=(float)v;break;case 173:c.p_S8xFg2=(float)v;break;case 174:c.p_S8xFh0=(float)v;break;case 175:c.p_S8xFh1=(float)v;break;case 176:c.p_S8xFh2=(float)v;break;case 177:c.p_S8xFy0=(float)v;break;case 178:c.p_S8xFy1=(float)v;break;case 179:c.p_S8xFy2=(float)v;break;case 180:c.p_S8xFt=(float)v;break;case 181:c.p_S8xFs=(float)v;break;case 182:c.p_S8xGN=(float)v;break;case 183:c.p_S8xGA=(float)v;break;case 184:c.p_S8xGL=(float)v;break;case 185:c.p_S8xGS=(float)v;break;case 186:c.p_S8xEv=(float)v;break;case 187:c.p_S8xKn=(float)v;break;case 188:c.p_S8xHr=(float)v;break;case 189:c.p_S8xLk=(float)v;break;case 190:c.p_S8xLo=(float)v;break;case 191:c.p_S8xPr=(float)v;break;case 192:c.p_S8xLs=(float)v;break;case 193:c.p_S8xLb=(float)v;break;case 194:c.p_S8xEd=(float)v;break;case 195:c.p_S8xEw=(float)v;break;}}

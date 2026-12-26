@@ -524,7 +524,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>M</td><td>Couper / remettre le son</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 50 (21 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 51 (26 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3295,8 +3295,10 @@ function s8Open(list){list=(list||[]).map(o=>o&&o.path?Object.assign({},o,{path:
   list=(list||[]).filter(o=>o&&o.path&&/\.(tiff?|jpe?g|png)$/i.test(o.path));if(!list.length){toast('Studio 8 reçoit des photos TIFF, JPEG ou PNG : choisissez le format TIFF dans Capture One ou Photoshop.');return;}
   if(MT.on)mtSet(false);
   let first=-1;const add=[];
-  for(const o of list){let i=cat.findIndex(c=>c.path===o.path);if(i<0){add.push(o);continue;}cat[i].rt=o.from||'fichier';cat[i].file=null;cat[i].thumb=null;if(first<0)first=i;}
-  if(add.length){const k=cat.length;deskAddPaths(add.map(o=>o.path));add.forEach((o,j)=>{if(cat[k+j])cat[k+j].rt=o.from||'fichier';});if(first<0)first=k;}
+  for(const o of list){let i=cat.findIndex(c=>c.path===o.path);if(i<0){add.push(o);continue;}cat[i].rt=o.from||'fichier';cat[i].file=null;cat[i].thumb=null;if(first<0)first=i;
+    pvMem.delete(cat[i].id);dbTx('files','readwrite',s=>s.delete('p'+cat[i].id)).catch(()=>{});if(i===catI){saveCur();catI=-1;} // le fichier a changé : on le relit, même s'il est déjà affiché
+    if(o.look)s8Look(cat[i],o.look);}
+  if(add.length){const k=cat.length;deskAddPaths(add.map(o=>o.path));add.forEach((o,j)=>{if(cat[k+j]){cat[k+j].rt=o.from||'fichier';if(o.look)s8Look(cat[k+j],o.look);}});if(first<0)first=k;}
   else{renderCat();openCat(first);}
   const nm=RTN[list[0].from];
   toast((nm?'Photo reçue de '+nm:'Photo reçue')+' : réglez-la, puis touchez « ↩ Renvoyer »'+(nm?' pour la retrouver dans '+nm:'')+'.',true);setTimeout(rtUI,300);}
@@ -3309,9 +3311,24 @@ async function rtInbox(){if(rtBusy||!DESK)return;rtBusy=true;
   try{const got=[];
     for(const [RT_BOX,from] of RT_BOXES){if(!(await DESK.fs.exists(RT_BOX)))continue;const l=(await DESK.fs.readdir(RT_BOX)).filter(e=>e.isFile&&/\.s8$/.test(e.name));
       for(const e of l){const f=RT_BOX+'/'+e.name;let o=null;try{o=JSON.parse(await DESK.fs.readFile(f,'utf8'));}catch(x){}
-        await done(f);if(o&&o.path)got.push({path:o.path,from:o.from||from});}}
+        await done(f);if(o&&o.path)got.push({path:o.path,from:o.from||from,look:o.look&&typeof o.look==='object'?o.look:null});}}
     if(got.length)s8Open(got);
   }catch(e){}finally{rtBusy=false;}}
+/* Le panneau du plugin Resolve reprend les volets de l'application (resolve/build.js) : mêmes réglages, un nom plat « u_volet_réglage » ; les listes voyagent par leur rang */
+function s8Ctls(){const L=[];for(const M of MODS){if(M.id==='vid')continue;L.push([M.id,'on','bool']);if(M.id==='zone')L.push(['zone','x','num'],['zone','y','num']);
+  for(const C of M.c){if(!C.k||C.type==='refpick'||(M.id==='col'&&C.k==='fam'))continue;
+    const o=C.type==='lens'?['perso',...LENSES.map(l=>l.id)]:C.type==='stock'?STOCKS.map(s=>s.id):C.type==='sel'||C.type==='chips'?(typeof C.opts==='function'?C.opts():C.opts).map(q=>q[0]):null;
+    L.push([M.id,C.k,o?'list':C.type==='check'?'bool':C.type==='color'?'color':'num',o]);}}return L;}
+const s8Key=(m,k)=>(m==='col'&&/^[hsl][ROYGCBM]$/.test(k)?'u_colf_':'u_'+m+'_')+k;
+function s8Flat(st){const P={};for(const [m,k,t,o] of s8Ctls()){const v=(st[m]||DEF[m])[k],n=s8Key(m,k);
+  if(t==='color')[1,3,5].forEach((i,j)=>{P[n+'_'+'rgb'[j]]=+(parseInt(v.substr(i,2),16)/255).toFixed(5);});else P[n]=t==='bool'?(v?1:0):t==='list'?Math.max(0,o.indexOf(v)):+(+v||0).toFixed(5);}return P;}
+function s8Unflat(P,own){const s=clone(own||DEF);for(const [m,k,t,o] of s8Ctls()){const n=s8Key(m,k);
+  if(t==='color'){const c=['r','g','b'].map(x=>P[n+'_'+x]);if(c.every(Number.isFinite))s[m][k]='#'+c.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('');continue;}
+  const v=P[n];if(!Number.isFinite(v))continue;s[m][k]=t==='bool'?v>.5:t==='list'?(o[Math.round(v)]!==undefined?o[Math.round(v)]:s[m][k]):v;}return s;}
+function s8Look(it,P){try{ // l'image arrive avec le réglage du nœud ; si c'est celui que l'application a déjà, on garde l'état complet (nœuds, référence)
+  const own=it.state?sanitize(it.state):clone(DEF),all=nodeStates(own),F=s8Flat(all[all.length-1]);
+  if(it.state&&Object.keys(F).every(k=>!Number.isFinite(P[k])||Math.abs(P[k]-F[k])<.004))return;
+  const o=s8Unflat(P,own);delete o.chain;if(!o.ref.sig)o.ref.on=false;it.state=sanitize(o);}catch(e){console.warn(e);}}
 /* Réglage de l'application -> réglages du plugin Studio 8 de Resolve (mêmes noms que dans resolve/template.dctl) */
 function s8ToResolve(){const all=nodeStates(state),st=dosed(all[all.length-1]),P={},miss=[],n=x=>+(+x||0).toFixed(5);
   if(all.length>1)miss.push(all.length+' nœuds (seul le dernier est repris)');
@@ -3353,7 +3370,12 @@ function s8ToResolve(){const all=nodeStates(state),st=dosed(all[all.length-1]),P
       p_S8RSha:n(r.uRefSh[0]),p_S8RShb:n(r.uRefSh[1]),p_S8RHia:n(r.uRefHi[0]),p_S8RHib:n(r.uRefHi[1])});
     else if(st.ref&&st.ref.on)miss.push('Référence (choisissez d\'abord l\'image de référence)');}
   {const fk=st.flick;P.p_S8FOn=fk&&fk.on?1:0;if(fk)Object.assign(P,{p_S8FAmt:n(fk.amt),p_S8FSpd:n(fk.speed),p_S8FRnd:n(fk.rnd),p_S8FCol:n(fk.col)});}
-  P._info='Réglage de Studio 8 appliqué'+(miss.length?'. Pas encore repris par le plugin : '+miss.join(', ')+'.':' (tout est repris).');
+  Object.assign(P,s8Flat(all[all.length-1])); // nouveau plugin (3.0) : ses curseurs prennent les valeurs de l'application
+  {const r=F&&F.refU;P.x_lock=P.p_S8Lock;P.x_bm=n(F&&F.bm>0?F.bm:.18);P.x_ref=r&&r.uRefOn?1:0;
+    if(P.x_ref)Object.assign(P,{x_rsat:P.p_S8RSat,x_rt0a:P.p_S8RT0a,x_rt0b:P.p_S8RT0b,x_rt1a:P.p_S8RT1a,x_rt1b:P.p_S8RT1b,x_rsha:P.p_S8RSha,x_rshb:P.p_S8RShb,x_rhia:P.p_S8RHia,x_rhib:P.p_S8RHib});}
+  const txt=l=>'Réglage de Studio 8 appliqué'+(l.length?'. Pas encore repris par le plugin : '+l.join(', ')+'.':' (tout est repris).'),m3=miss.filter(x=>/nœuds|Référence/.test(x));
+  if(cur&&cur.mask&&(cur.mask.A.some(v=>v)||cur.mask.B.some(v=>v)))m3.push('zones gommées au pinceau');
+  P._info1=txt(miss);P._info=txt(m3); // _info1 : pour l'ancien plugin
   return P;}
 async function rtSend(){const it=catI>=0?cat[catI]:null;if(!it||!it.rt||!it.path||!cur||!DESK)return;if(REC||XL){toast('Un export est en cours : attendez qu\'il se termine.');return;}
   if(it.rt==='resolve'){try{const P=s8ToResolve();await DESK.fs.writeFile(it.path.replace(/\.tiff?$/i,'')+'.look.json',JSON.stringify(P));

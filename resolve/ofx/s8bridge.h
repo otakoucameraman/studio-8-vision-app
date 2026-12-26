@@ -60,7 +60,7 @@ static bool s8_write_tiff(const std::string& path, int W, int H, const std::vect
 }
 
 // Fiche de réglage : objet JSON plat { "p_Stock": 12, "p_Mix": 1, ..., "_info": "texte" }
-struct S8Look { std::map<std::string, double> num; std::string info; };
+struct S8Look { std::map<std::string, double> num; std::string info, info1; };
 static bool s8_read_look(const std::string& path, S8Look& out) {
   FILE* f = fopen(path.c_str(), "rb");
   if (!f) return false;
@@ -93,7 +93,7 @@ static bool s8_read_look(const std::string& path, S8Look& out) {
     ws();
     if (i >= s.size() || s[i] != ':') return false;
     i++; ws();
-    if (i < s.size() && s[i] == '"') { std::string v; str(v); if (k == "_info") out.info = v; }
+    if (i < s.size() && s[i] == '"') { std::string v; str(v); if (k == "_info") out.info = v; else if (k == "_info1") out.info1 = v; }
     else { char* e = nullptr; double v = strtod(s.c_str() + i, &e); if (e == s.c_str() + i) return false; out.num[k] = v; i = e - s.c_str(); }
     ws();
     if (i < s.size() && s[i] == ',') { i++; continue; }

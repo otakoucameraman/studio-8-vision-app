@@ -11,6 +11,7 @@
 #include "ofxProperty.h"
 #include "ofxGPURender.h"
 #include "s8core.h"
+#include "s8convert.h"
 #include "s8kernel.h"
 #include "gpu.h"
 #include "s8bridge.h"
@@ -19,6 +20,11 @@
 #include <shellapi.h>
 #pragma comment(lib, "shell32.lib")
 #endif
+
+// Version du plugin : à augmenter à chaque changement (avec Info.plist), sinon Resolve peut garder l'ancienne description en mémoire.
+#define S8_PLUGIN_MINOR 0
+#define S8_PLUGIN_TEXT "3.0"
+// Deux plugins dans le même fichier : le nouveau (panneau identique à l'application) et l'ancien, gardé tel quel pour les projets déjà étalonnés.
 
 static OfxHost* gHost = nullptr;
 static const OfxImageEffectSuiteV1* gFx = nullptr;
@@ -33,10 +39,10 @@ static OfxStatus onLoad() {
   return (gFx && gProp && gParam) ? kOfxStatOK : kOfxStatErrMissingHostFeature;
 }
 
-static OfxStatus describe(OfxImageEffectHandle fx) {
+static OfxStatus describe(OfxImageEffectHandle fx, bool v3) {
   OfxPropertySetHandle p;
   gFx->getPropertySet(fx, &p);
-  gProp->propSetString(p, kOfxPropLabel, 0, "Studio 8");
+  gProp->propSetString(p, kOfxPropLabel, 0, v3 ? "Studio 8" : "Studio 8 (ancien, projets existants)");
   gProp->propSetString(p, kOfxImageEffectPluginPropGrouping, 0, "Studio 8");
   gProp->propSetString(p, kOfxImageEffectPropSupportedContexts, 0, kOfxImageEffectContextFilter);
   gProp->propSetString(p, kOfxImageEffectPropSupportedContexts, 1, kOfxImageEffectContextGeneral);
@@ -54,7 +60,8 @@ static OfxStatus describe(OfxImageEffectHandle fx) {
   return kOfxStatOK;
 }
 
-static OfxStatus describeInContext(OfxImageEffectHandle fx) {
+static void describeV3(OfxParamSetHandle ps);
+static OfxStatus describeInContext(OfxImageEffectHandle fx, bool v3) {
   OfxPropertySetHandle p;
   gFx->clipDefine(fx, kOfxImageEffectSimpleSourceClipName, &p);
   gProp->propSetString(p, kOfxImageEffectPropSupportedComponents, 0, kOfxImageComponentRGBA);
@@ -65,7 +72,7 @@ static OfxStatus describeInContext(OfxImageEffectHandle fx) {
   gFx->getParamSet(fx, &ps);
   // Groupe « Studio 8 » : ouvrir l'image du plan dans l'application, puis reprendre le réglage renvoyé
   gParam->paramDefine(ps, kOfxParamTypeGroup, "s8_app", &p);
-  gProp->propSetString(p, kOfxPropLabel, 0, "Studio 8");
+  gProp->propSetString(p, kOfxPropLabel, 0, v3 ? "Studio 8 – plugin version " S8_PLUGIN_TEXT : "Studio 8 (ancien)");
   gProp->propSetInt(p, kOfxParamPropGroupOpen, 0, 1);
   gParam->paramDefine(ps, kOfxParamTypePushButton, "s8open", &p);
   gProp->propSetString(p, kOfxPropLabel, 0, "Ouvrir dans Studio 8");
@@ -87,11 +94,13 @@ static OfxStatus describeInContext(OfxImageEffectHandle fx) {
   gProp->propSetInt(p, kOfxParamPropAnimates, 0, 0);
   gProp->propSetString(p, kOfxParamPropParent, 0, "s8_app");
 
+  if (v3) { describeV3(ps); return kOfxStatOK; }
   std::string lastGroup;
   int gi = 0;
   std::string gname;
   for (int i = 0; i < S8_NPARAMS; i++) {
     const S8Param& d = S8_PARAMS[i];
+    if (!strncmp(d.name, "p_S8x", 5)) continue;  // calculs du nouveau plugin seulement
     if (lastGroup != d.grp) {  // nouveau groupe de réglages
       lastGroup = d.grp;
       gname = "s8_group" + std::to_string(gi++);
@@ -134,6 +143,68 @@ static OfxStatus describeInContext(OfxImageEffectHandle fx) {
   return kOfxStatOK;
 }
 
+// Nouveau plugin : les volets de l'application, dans le même ordre, avec les mêmes noms et le même dosage global
+static void describeV3(OfxParamSetHandle ps) {
+  OfxPropertySetHandle p;
+  gParam->paramDefine(ps, kOfxParamTypeBoolean, "u_lock", &p);
+  gProp->propSetString(p, kOfxPropLabel, 0, "Exposition conservée (mesure de l'application)");
+  gProp->propSetInt(p, kOfxParamPropDefault, 0, 1);
+  gProp->propSetInt(p, kOfxParamPropAnimates, 0, 0);
+  gProp->propSetString(p, kOfxParamPropParent, 0, "s8_app");
+  for (int i = 0; i < S8_NX; i++) {
+    gParam->paramDefine(ps, kOfxParamTypeDouble, S8_XN[i], &p);
+    gProp->propSetString(p, kOfxPropLabel, 0, S8_XN[i]);
+    gProp->propSetDouble(p, kOfxParamPropDefault, 0, S8_XD[i]);
+    gProp->propSetDouble(p, kOfxParamPropMin, 0, -100);
+    gProp->propSetDouble(p, kOfxParamPropMax, 0, 100);
+    gProp->propSetInt(p, kOfxParamPropSecret, 0, 1);
+    gProp->propSetInt(p, kOfxParamPropAnimates, 0, 0);
+    gProp->propSetString(p, kOfxParamPropParent, 0, "s8_app");
+  }
+  for (int g = 0; g < S8_NUIG; g++) {
+    const std::string gn = std::string("g_") + S8_UIG[g].id;
+    gParam->paramDefine(ps, kOfxParamTypeGroup, gn.c_str(), &p);
+    gProp->propSetString(p, kOfxPropLabel, 0, S8_UIG[g].title);
+    gProp->propSetInt(p, kOfxParamPropGroupOpen, 0, g == 0 ? 1 : 0);
+    for (int i = S8_UIG[g].first; i < S8_UIG[g].first + S8_UIG[g].count; i++) {
+      const S8Ctl& d = S8_UI[i];
+      gParam->paramDefine(ps, d.kind == 0 ? kOfxParamTypeDouble : d.kind == 1 ? kOfxParamTypeChoice : d.kind == 2 ? kOfxParamTypeBoolean : kOfxParamTypeRGB, d.name, &p);
+      gProp->propSetString(p, kOfxPropLabel, 0, d.label);
+      gProp->propSetString(p, kOfxParamPropParent, 0, gn.c_str());
+      gProp->propSetInt(p, kOfxParamPropAnimates, 0, d.kind == 0 ? 1 : 0);
+      if (d.kind == 0) {
+        gProp->propSetString(p, kOfxParamPropDoubleType, 0, kOfxParamDoubleTypePlain);
+        gProp->propSetDouble(p, kOfxParamPropDefault, 0, d.def);
+        gProp->propSetDouble(p, kOfxParamPropMin, 0, d.min);
+        gProp->propSetDouble(p, kOfxParamPropMax, 0, d.max);
+        gProp->propSetDouble(p, kOfxParamPropDisplayMin, 0, d.min);
+        gProp->propSetDouble(p, kOfxParamPropDisplayMax, 0, d.max);
+        gProp->propSetDouble(p, kOfxParamPropIncrement, 0, d.scale == 100 || !d.digits ? 1 : 0.01);
+        gProp->propSetInt(p, kOfxParamPropDigits, 0, d.digits);
+      } else if (d.kind == 1) {
+        for (int k = 0; k < d.nopts; k++) gProp->propSetString(p, kOfxParamPropChoiceOption, k, d.opts[k]);
+        gProp->propSetInt(p, kOfxParamPropDefault, 0, (int)d.def);
+      } else if (d.kind == 2) gProp->propSetInt(p, kOfxParamPropDefault, 0, (int)d.def);
+      else { gProp->propSetDouble(p, kOfxParamPropDefault, 0, d.r); gProp->propSetDouble(p, kOfxParamPropDefault, 1, d.g); gProp->propSetDouble(p, kOfxParamPropDefault, 2, d.b); }
+    }
+  }
+}
+static OfxParamHandle param(OfxParamSetHandle ps, const char* n) { OfxParamHandle h = nullptr; return gParam->paramGetHandle(ps, n, &h, nullptr) == kOfxStatOK ? h : nullptr; }
+// Lit le panneau (valeurs déjà ramenées à l'échelle de l'application)
+static void readUI(OfxParamSetHandle ps, OfxTime t, S8UIV& u) {
+  for (int i = 0; i < S8_NUI; i++) {
+    const S8Ctl& d = S8_UI[i];
+    OfxParamHandle h = param(ps, d.name);
+    if (!h) continue;
+    if (d.kind == 0) { double v = d.def; if (gParam->paramGetValueAtTime(h, t, &v) == kOfxStatOK) u.v[i] = v / d.scale; }
+    else if (d.kind == 3) { double a = d.r, b = d.g, c = d.b; if (gParam->paramGetValueAtTime(h, t, &a, &b, &c) == kOfxStatOK) { u.c[i][0] = a; u.c[i][1] = b; u.c[i][2] = c; } }
+    else { int v = (int)d.def; if (gParam->paramGetValueAtTime(h, t, &v) == kOfxStatOK) u.v[i] = d.kind == 1 ? (v < 0 ? 0 : v >= d.nopts ? d.nopts - 1 : v) : v; }
+  }
+  for (int i = 0; i < S8_NX; i++) if (OfxParamHandle h = param(ps, S8_XN[i])) { double v = S8_XD[i]; if (gParam->paramGetValueAtTime(h, t, &v) == kOfxStatOK) u.x[i] = v; }
+  if (OfxParamHandle h = param(ps, "u_lock")) { int v = 1; gParam->paramGetValueAtTime(h, t, &v); u.lock = v != 0; }
+}
+static void readCore(OfxImageEffectHandle fx, OfxTime time, S8Core& core, bool v3);
+
 struct Img {
   OfxPropertySetHandle props = nullptr;
   float* data = nullptr;
@@ -155,7 +226,7 @@ static bool getImg(OfxImageClipHandle clip, OfxTime t, Img& im) {
   return d && depth && comp && !strcmp(depth, kOfxBitDepthFloat) && !strcmp(comp, kOfxImageComponentRGBA) && im.x2 > im.x1 && im.y2 > im.y1;
 }
 
-static OfxStatus render(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs) {
+static OfxStatus render(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs, bool v3) {
   OfxTime time = 0;
   int rw[4] = {0, 0, 0, 0};
   gProp->propGetDouble(inArgs, kOfxPropTime, 0, &time);
@@ -170,14 +241,7 @@ static OfxStatus render(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs) {
   if (!okD || !okS) st = kOfxStatFailed;
   else {
     S8Core core;
-    OfxParamSetHandle ps;
-    gFx->getParamSet(fx, &ps);
-    for (int i = 0; i < S8_NPARAMS; i++) {
-      OfxParamHandle h = nullptr;
-      if (gParam->paramGetHandle(ps, S8_PARAMS[i].name, &h, nullptr) != kOfxStatOK || !h) continue;
-      if (S8_PARAMS[i].kind == 0) { double v = S8_PARAMS[i].def; gParam->paramGetValueAtTime(h, time, &v); s8_set(core, i, v); }
-      else { int v = (int)S8_PARAMS[i].def; gParam->paramGetValueAtTime(h, time, &v); s8_set(core, i, v); }
-    }
+    readCore(fx, time, core, v3);
     const int W = src.x2 - src.x1, H = src.y2 - src.y1;
     core.TW = W;
     core.TIMELINE_FRAME_INDEX = (int)(time + 0.5);
@@ -235,7 +299,8 @@ static OfxStatus render(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs) {
       conv(0);
       for (auto& t : th) t.join();
       core.p_Cam = S8_LINEAR_CAM;
-      core.p_S8BOn = 0;  // Base déjà appliquée ci-dessus
+      core.p_S8BOn = 0;  // source et Base déjà appliquées ci-dessus
+      core.p_S8xEv = 1; core.p_S8xKn = 0;
     }
     const int x1 = rw[0] > dst.x1 ? rw[0] : dst.x1, x2 = rw[2] < dst.x2 ? rw[2] : dst.x2;
     const int y1 = rw[1] > dst.y1 ? rw[1] : dst.y1, y2 = rw[3] < dst.y2 ? rw[3] : dst.y2;
@@ -259,9 +324,10 @@ static OfxStatus render(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs) {
   return st;
 }
 
-static void readCore(OfxImageEffectHandle fx, OfxTime time, S8Core& core) {
+static void readCore(OfxImageEffectHandle fx, OfxTime time, S8Core& core, bool v3) {
   OfxParamSetHandle ps;
   gFx->getParamSet(fx, &ps);
+  if (v3) { S8UIV u; readUI(ps, time, u); s8_convert(u, time, core); return; }
   for (int i = 0; i < S8_NPARAMS; i++) {
     OfxParamHandle h = nullptr;
     if (gParam->paramGetHandle(ps, S8_PARAMS[i].name, &h, nullptr) != kOfxStatOK || !h) continue;
@@ -284,15 +350,51 @@ static std::string nodeId(OfxParamSetHandle ps) {  // identifiant propre à ce n
 }
 static std::string jsonStr(const std::string& s) { std::string r = "\""; for (char c : s) { if (c == '"' || c == '\\') r += '\\'; r += c; } return r + "\""; }
 
-static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs) {
+static void setD(OfxParamSetHandle ps, const char* n, double v) { if (OfxParamHandle h = param(ps, n)) gParam->paramSetValue(h, v); }
+static void setI(OfxParamSetHandle ps, const char* n, int v) { if (OfxParamHandle h = param(ps, n)) gParam->paramSetValue(h, v); }
+// Comme dans l'application : choisir un objectif règle ses curseurs, toucher un curseur d'objectif passe en réglage personnel, et toucher un volet éteint l'allume
+static void panelEdited(OfxParamSetHandle ps, const char* name) {
+  int k = -1, g = -1;
+  for (int i = 0; i < S8_NUI && k < 0; i++) if (!strcmp(S8_UI[i].name, name)) k = i;
+  if (k < 0) return;
+  for (int i = 0; i < S8_NUIG; i++) if (k >= S8_UIG[i].first && k < S8_UIG[i].first + S8_UIG[i].count) g = i;
+  const int on = S8_UIG[g].first;
+  if (k != on && S8_UI[on].kind == 2) { int v = 1; if (OfxParamHandle h = param(ps, S8_UI[on].name)) gParam->paramGetValue(h, &v); if (!v) setI(ps, S8_UI[on].name, 1); }
+  if (k == U_LENS_PRESET) {
+    int v = 0;
+    if (OfxParamHandle h = param(ps, name)) gParam->paramGetValue(h, &v);
+    if (v > 0 && v <= S8_NLENS) for (int j = 0; j < 16; j++) { const S8Ctl& d = S8_UI[S8_LENSUI[j]]; if (d.kind == 0) setD(ps, d.name, S8_LENSV[v - 1][j] * d.scale); else setI(ps, d.name, (int)lround(S8_LENSV[v - 1][j])); }
+  } else if (k > U_LENS_PRESET && k < U_LENS_G && k != U_LENS_GMOVE) setI(ps, S8_UI[U_LENS_PRESET].name, 0);
+}
+static std::string uiJson(const S8UIV& u) {  // réglage du nœud, pour l'ouvrir tel quel dans l'application
+  std::string s = "{";
+  char b[160];
+  for (int i = 0; i < S8_NUI; i++) {
+    if (S8_UI[i].kind == 3) snprintf(b, sizeof b, "%s\"%s_r\":%.5f,\"%s_g\":%.5f,\"%s_b\":%.5f", i ? "," : "", S8_UI[i].name, u.c[i][0], S8_UI[i].name, u.c[i][1], S8_UI[i].name, u.c[i][2]);
+    else snprintf(b, sizeof b, "%s\"%s\":%.6g", i ? "," : "", S8_UI[i].name, u.v[i]);
+    s += b;
+  }
+  return s + "}";
+}
+
+static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle inArgs, bool v3) {
   char* name = nullptr;
   gProp->propGetString(inArgs, kOfxPropName, 0, &name);
+  if (v3 && name && !strncmp(name, "u_", 2)) {
+    char* why = nullptr;
+    gProp->propGetString(inArgs, kOfxPropChangeReason, 0, &why);
+    if (!why || strcmp(why, kOfxChangeUserEdited)) return kOfxStatReplyDefault;
+    OfxParamSetHandle ps;
+    gFx->getParamSet(fx, &ps);
+    panelEdited(ps, name);
+    return kOfxStatOK;
+  }
   if (!name || (strcmp(name, "s8open") && strcmp(name, "s8apply"))) return kOfxStatReplyDefault;
   OfxTime time = 0;
   gProp->propGetDouble(inArgs, kOfxPropTime, 0, &time);
   OfxParamSetHandle ps;
   gFx->getParamSet(fx, &ps);
-#if !defined(__APPLE__) && !defined(_WIN32)
+#if !defined(__APPLE__) && !defined(_WIN32) && !defined(S8_ESSAI)
   setInfo(ps, "L'application Studio 8 existe sur Mac et sur Windows seulement.");
   return kOfxStatOK;
 #else
@@ -300,6 +402,19 @@ static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle i
   if (!strcmp(name, "s8apply")) {
     S8Look look;
     if (!s8_read_look(box + "/" + id + ".look.json", look)) { setInfo(ps, "Aucun réglage renvoyé pour ce nœud : dans Studio 8, touchez « Renvoyer à Resolve »."); return kOfxStatOK; }
+    if (v3) {
+      auto get = [&](const std::string& k, double& v) { auto it = look.num.find(k); if (it == look.num.end()) return false; v = it->second; return true; };
+      double v = 0, r = 0, g = 0, b = 0;
+      if (!get("u_film_on", v)) { setInfo(ps, "Ce réglage vient d'une ancienne version de l'application : relancez Studio 8 pour la mettre à jour, puis renvoyez."); return kOfxStatOK; }
+      for (int i = 0; i < S8_NUI; i++) {
+        const S8Ctl& d = S8_UI[i];
+        if (d.kind == 3) { const std::string q = d.name; if (get(q + "_r", r) && get(q + "_g", g) && get(q + "_b", b)) if (OfxParamHandle h = param(ps, d.name)) gParam->paramSetValue(h, r, g, b); }
+        else if (get(d.name, v)) { if (d.kind == 0) setD(ps, d.name, v * d.scale); else setI(ps, d.name, (int)lround(v)); }
+      }
+      for (int i = 0; i < S8_NX; i++) setD(ps, S8_XN[i], get(S8_XN[i], v) ? v : S8_XD[i]);
+      setInfo(ps, look.info.empty() ? "Réglage de Studio 8 appliqué." : look.info);
+      return kOfxStatOK;
+    }
     int n = 0;
     for (int i = 0; i < S8_NPARAMS; i++) {
       auto it = look.num.find(S8_PARAMS[i].name);
@@ -309,7 +424,7 @@ static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle i
       if (S8_PARAMS[i].kind == 0) gParam->paramSetValue(h, it->second); else gParam->paramSetValue(h, (int)lround(it->second));
       n++;
     }
-    setInfo(ps, look.info.empty() ? "Réglage de Studio 8 appliqué." : look.info);
+    setInfo(ps, !look.info1.empty() ? look.info1 : look.info.empty() ? "Réglage de Studio 8 appliqué." : look.info);
     return kOfxStatOK;
   }
   // « Ouvrir dans Studio 8 » : l'image du plan, convertie depuis la caméra choisie, part en TIFF
@@ -322,13 +437,14 @@ static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle i
     return kOfxStatOK;
   }
   S8Core core;
-  readCore(fx, time, core);
+  S8UIV ui;
+  if (v3) { readUI(ps, time, ui); s8_convert(ui, time, core); } else readCore(fx, time, core, false);
   const int W = im.x2 - im.x1, H = im.y2 - im.y1;
   std::vector<float> rgb((size_t)W * H * 3);
   for (int y = 0; y < H; y++) {
     const float* s = im.at(im.x1, im.y2 - 1 - y);
     for (int x = 0; x < W; x++, s += 4) {
-      float3 c = core.s8_cam(make_float3(s[0], s[1], s[2]), core.p_Cam);
+      float3 c = core.s8_vid(core.s8_cam(make_float3(s[0], s[1], s[2]), core.p_Cam));
       float* d = &rgb[((size_t)y * W + x) * 3];
       d[0] = c.x; d[1] = c.y; d[2] = c.z;
     }
@@ -339,7 +455,7 @@ static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle i
   for (char& ch : tif) if (ch == '\\') ch = '/';
   if (!s8_write_tiff(tif, W, H, rgb)) { setInfo(ps, "Écriture impossible dans Images / Studio 8 / Resolve."); return kOfxStatOK; }
   FILE* f = fopen((box + "/" + id + ".s8").c_str(), "wb");
-  if (f) { std::string j = "{\"path\":" + jsonStr(tif) + ",\"from\":\"resolve\"}"; fwrite(j.data(), 1, j.size(), f); fclose(f); }
+  if (f) { std::string j = "{\"path\":" + jsonStr(tif) + ",\"from\":\"resolve\"" + (v3 ? ",\"look\":" + uiJson(ui) : std::string()) + "}"; fwrite(j.data(), 1, j.size(), f); fclose(f); }
 #ifdef _WIN32
   int r = 1;  // Windows : l'application installée par son installateur (pour l'utilisateur, ou pour tout l'ordinateur)
   for (const char* c : {"%LOCALAPPDATA%\\Programs\\Studio 8\\Studio 8.exe", "%ProgramFiles%\\Studio 8\\Studio 8.exe"}) {
@@ -356,22 +472,25 @@ static OfxStatus instanceChanged(OfxImageEffectHandle fx, OfxPropertySetHandle i
 #endif
 }
 
-static OfxStatus mainEntry(const char* action, const void* handle, OfxPropertySetHandle inArgs, OfxPropertySetHandle /*outArgs*/) {
+static OfxStatus entry(bool v3, const char* action, const void* handle, OfxPropertySetHandle inArgs) {
   try {
     OfxImageEffectHandle fx = (OfxImageEffectHandle)handle;
     if (!strcmp(action, kOfxActionLoad)) return onLoad();
     if (!strcmp(action, kOfxActionUnload)) return kOfxStatOK;
-    if (!strcmp(action, kOfxActionDescribe)) return describe(fx);
-    if (!strcmp(action, kOfxImageEffectActionDescribeInContext)) return describeInContext(fx);
+    if (!strcmp(action, kOfxActionDescribe)) return describe(fx, v3);
+    if (!strcmp(action, kOfxImageEffectActionDescribeInContext)) return describeInContext(fx, v3);
     if (!strcmp(action, kOfxActionCreateInstance) || !strcmp(action, kOfxActionDestroyInstance)) return kOfxStatOK;
-    if (!strcmp(action, kOfxImageEffectActionRender)) return render(fx, inArgs);
-    if (!strcmp(action, kOfxActionInstanceChanged)) return instanceChanged(fx, inArgs);
+    if (!strcmp(action, kOfxImageEffectActionRender)) return render(fx, inArgs, v3);
+    if (!strcmp(action, kOfxActionInstanceChanged)) return instanceChanged(fx, inArgs, v3);
   } catch (...) {
     return kOfxStatFailed;
   }
   return kOfxStatReplyDefault;
 }
 static void setHost(OfxHost* h) { gHost = h; }
-static OfxPlugin gPlugin = {kOfxImageEffectPluginApi, 1, "com.studio8.vision.ofx", 1, 0, setHost, mainEntry};
-OfxExport int OfxGetNumberOfPlugins(void) { return 1; }
-OfxExport OfxPlugin* OfxGetPlugin(int nth) { return nth == 0 ? &gPlugin : nullptr; }
+static OfxStatus entry3(const char* a, const void* h, OfxPropertySetHandle in, OfxPropertySetHandle) { return entry(true, a, h, in); }
+static OfxStatus entry1(const char* a, const void* h, OfxPropertySetHandle in, OfxPropertySetHandle) { return entry(false, a, h, in); }
+static OfxPlugin gPlugins[2] = {{kOfxImageEffectPluginApi, 1, "com.studio8.vision3.ofx", 3, S8_PLUGIN_MINOR, setHost, entry3},
+                                {kOfxImageEffectPluginApi, 1, "com.studio8.vision.ofx", 1, 21, setHost, entry1}};
+OfxExport int OfxGetNumberOfPlugins(void) { return 2; }
+OfxExport OfxPlugin* OfxGetPlugin(int nth) { return nth >= 0 && nth < 2 ? &gPlugins[nth] : nullptr; }

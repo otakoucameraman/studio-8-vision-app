@@ -1,0 +1,7 @@
+#!/bin/bash
+# Resolve garde en mémoire la liste des plugins : la mettre de côté pour qu'il relise la nouvelle version au prochain lancement.
+for H in /Users/*; do
+  F="$H/Library/Application Support/Blackmagic Design/DaVinci Resolve/OFXPluginCacheV2.xml"
+  [ -f "$F" ] && [ ! -L "$F" ] && mv -f "$F" "$F.old"
+done
+exit 0

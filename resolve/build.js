@@ -206,3 +206,56 @@ static inline std::string s8_src(const char* const* a,size_t n){std::string s;fo
   fs.writeFileSync(path.join(__dirname,'ofx/s8kernel.h'),kh);
   console.log('OK : ofx/s8kernel.h (OpenCL',cl.length,'caractères, Metal',mtl.length,')');
 }
+
+// ---------- Panneau du plugin : les volets de l'application, repris tels quels de MODS (mêmes noms, même ordre, mêmes bornes) ----------
+{
+  const line=n=>{const a=html.indexOf('const '+n+'=');if(a<0)throw new Error('introuvable : '+n);return html.slice(a,html.indexOf('\n',a));};
+  const src=[line('LENS0'),line('BWF'),line('GRAIN_FMT'),line('DIFF_STR'),gsrc('DEF','\n};'),'const state=JSON.parse(JSON.stringify(DEF)),DIFF_BY={},STOCK_BY={},VCAMS=[],cur=null;',
+    'const pct=1,sgn=2,ev=3,mul=4;const R=(k,l,min,max,step,f)=>({k,l,min,max,step:step||.01,f:f||pct});const G=()=>R(\'g\',\'Dosage global du groupe\',0,1);',gsrc('MODS','\n];')].join('\n');
+  const {MODS,DEF,BWF,GRAIN_FMT}=new Function('LENSES','STOCKS','PRINTS','DIFFS','lensV',src+';return {MODS,DEF,BWF,GRAIN_FMT};')(LENSES,STOCKS,grab('PRINTS'),DIFFS,()=>({}));
+  const FAM={R:'Rouge',O:'Orange / peau',Y:'Jaune',G:'Vert',C:'Cyan',B:'Bleu / ciel',M:'Magenta'},ctl=[],grp=[];
+  const clean=s=>String(s).replace(/\|/g,'/').replace(/\\/g,'').replace(/"/g,"'");
+  const add=(m,k,l,kind,def,min,max,dig,scale,opts)=>ctl.push({n:(m==='col'&&/^[hsl][ROYGCBM]$/.test(k)?'u_colf_':'u_'+m+'_')+k,l:clean(l),kind,def,min,max,dig,scale,opts:(opts||[]).map(clean).join('|')});
+  for(const M of MODS){const d=DEF[M.id],i0=ctl.length;
+    if(M.id==='vid'){add('vid','cam',"Caméra / profil d'enregistrement",1,2,0,0,0,1,CAMS.map(c=>c[0]));add('vid','out','Sortie',1,0,0,0,0,1,['Rec.709 gamma 2.4','Rec.709 gamma 2.2','sRGB','ACEScct','DaVinci Wide Gamut / Intermediate','Linéaire Rec.709']);}
+    else add(M.id,'on','Actif',2,d.on?1:0,0,1,0,1);
+    if(M.id==='zone'){add('zone','x','Position horizontale',0,d.x*100,0,100,1,100);add('zone','y','Position verticale (0 = haut)',0,d.y*100,0,100,1,100);}
+    for(const C of M.c){
+      if((M.id==='vid'&&C.k==='cam')||['head','wheel','wbpick','zpick','refpick'].includes(C.type)||(M.id==='col'&&C.k==='fam'))continue;
+      const v=d[C.k];
+      if(C.type==='lens'){add(M.id,C.k,'Objectif',1,LENSES.findIndex(l=>l.id===v)+1,0,0,0,1,['Réglage personnel'].concat(LENSES.map(l=>l.n.startsWith(l.b)?l.n:l.b+' - '+l.n)));continue;}
+      if(C.type==='stock'){add(M.id,C.k,C.l,1,STOCKS.findIndex(q=>q.id===v),0,0,0,1,STOCKS.map(q=>q.n));continue;}
+      if(C.type==='sel'||C.type==='chips'){const o=typeof C.opts==='function'?C.opts():C.opts;add(M.id,C.k,C.l,1,o.findIndex(q=>q[0]===v),0,0,0,1,o.map(q=>q[1]));continue;}
+      if(C.type==='check'){add(M.id,C.k,C.l,2,v?1:0,0,1,0,1);continue;}
+      if(C.type==='color'){ctl.push({n:'u_'+M.id+'_'+C.k,l:C.l,kind:3,def:0,min:0,max:1,dig:3,scale:1,opts:'',rgb:[1,3,5].map(i=>parseInt(v.substr(i,2),16)/255)});continue;}
+      if(C.type)throw new Error('commande inconnue : '+C.type);
+      const s=C.f===1||C.f===2?100:1,fam=M.id==='col'&&/^[hsl][ROYGCBM]$/.test(C.k)?FAM[C.k[1]]+' : ':'';
+      add(M.id,C.k,fam+C.l,0,+(v*s).toFixed(4),C.min*s,C.max*s,s===100?1:C.step>=1?0:2,s);}
+    if(ctl.slice(i0).some(c=>c.kind===1&&c.def<0))throw new Error('valeur par défaut introuvable : '+M.id);
+    grp.push({id:M.id,t:M.t,a:i0,n:ctl.length-i0});}
+  const q=s=>'"'+s+'"',f3=(a,d)=>(a||d||Z3).map(F).join(','),LV=['vig','shape','ca','dist','edge','sph','veil','coatT','coatG','swirl','streak','ghost','fringe','cornerT','micro'],SC=['bleu','ambre','blanc','rose','vert'];
+  const L0={shape:.5};
+  fs.writeFileSync(path.join(__dirname,'ofx/s8ui.h'),`// Fabriqué par resolve/build.js à partir des volets de l'application — ne pas modifier à la main.
+#pragma once
+enum{${ctl.map(c=>c.n.toUpperCase()).join(',')},S8_NUI};
+struct S8Ctl{const char*name;const char*label;int kind;double def,min,max;int digits;double scale;const char*const*opts;int nopts;double r,g,b;};
+${ctl.map((c,i)=>c.opts?`static const char*const S8O${i}[]={${c.opts.split('|').map(q).join(',')}};`:'').filter(Boolean).join('\n')}
+static const S8Ctl S8_UI[]={
+${ctl.map((c,i)=>`{${q(c.n)},${q(c.l)},${c.kind},${c.def},${c.min},${c.max},${c.dig},${c.scale},${c.opts?'S8O'+i+','+c.opts.split('|').length:'nullptr,0'},${(c.rgb||[0,0,0]).map(v=>v.toFixed(5)).join(',')}}`).join(',\n')}
+};
+struct S8Grp{const char*id;const char*title;int first,count;};
+static const S8Grp S8_UIG[]={${grp.map(g=>`{${q(g.id)},${q(g.t)},${g.a},${g.n}}`).join(',')}};
+static const int S8_NUIG=${grp.length};
+struct S8Stock{float g,gc[3],toe,sh,bal[3],sat,gr,gs;int bw;};
+static const S8Stock S8_STOCKS[]={${STOCKS.map(s=>`{${F(s.g||1)},{${f3(s.gc)}},${F(s.toe||0)},${F(s.sh==null?.5:s.sh)},{${f3(s.bal)}},${F(s.sat||1)},${F(s.gr||.5)},${F(s.gs||1)},${s.bw?1:0}}`).join(',\n')}};
+static const float S8_BWF[][3]={${Object.keys(BWF).map(k=>`{${f3(BWF[k][1])}}`).join(',')}};
+static const float S8_GRAINF[]={${GRAIN_FMT.map(g=>F(g[2])).join(',')}};
+static const float S8_DIFFSTR[]={0.125f,0.25f,0.5f,1.0f,2.0f};
+static const float S8_STREAK[][3]={${SC.map(k=>`{${f3(STREAKC[k])}}`).join(',')}};
+static const int S8_NLENS=${LENSES.length},S8_NLOGCAM0=2; // les deux premiers profils ne sont pas des log
+// caractère de chaque objectif, dans l'ordre : ${LV.join(', ')}, couleur du trait
+static const int S8_LENSUI[]={${LV.map(k=>'U_LENS_'+k.toUpperCase()).join(',')},U_LENS_STREAKCOL};
+static const float S8_LENSV[][16]={${LENSES.map(l=>'{'+LV.map(k=>F(l.v[k]==null?(L0[k]||0):l.v[k])).join(',')+','+F(Math.max(0,SC.indexOf(l.v.streakCol||'bleu')))+'}').join(',\n')}};
+`);
+  console.log('OK : ofx/s8ui.h,',grp.length,'volets,',ctl.length,'réglages');
+}

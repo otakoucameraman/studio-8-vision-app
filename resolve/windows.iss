@@ -25,7 +25,22 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 [Files]
 Source: "win\Studio8Vision.ofx"; DestDir: "{app}\Contents\Win64"; Flags: ignoreversion
 Source: "ofx\com.studio8.vision.ofx.png"; DestDir: "{app}\Contents\Resources"; Flags: ignoreversion
+Source: "ofx\com.studio8.vision.ofx.png"; DestDir: "{app}\Contents\Resources"; DestName: "com.studio8.vision3.ofx.png"; Flags: ignoreversion
 Source: "Studio 8 Vision.dctl"; DestDir: "{commonappdata}\Blackmagic Design\DaVinci Resolve\Support\LUT\Studio 8"; Flags: ignoreversion
+
+[Code]
+// Resolve garde en mémoire la liste des plugins : la mettre de côté pour qu'il relise la nouvelle version.
+procedure CurStepChanged(CurStep: TSetupStep);
+var F: String;
+begin
+  if CurStep = ssPostInstall then begin
+    F := ExpandConstant('{userappdata}\Blackmagic Design\DaVinci Resolve\Support\OFXPluginCacheV2.xml');
+    if FileExists(F) then begin
+      DeleteFile(F + '.old');
+      RenameFile(F, F + '.old');
+    end;
+  end;
+end;
 
 [Messages]
 FinishedLabel=Studio 8 est installé. Relancez DaVinci Resolve : page Étalonnage, bibliothèque Effets, rubrique « Studio 8 ».
