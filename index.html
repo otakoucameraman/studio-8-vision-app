@@ -299,6 +299,7 @@ body.fxed .mact{display:none}
 .c.inl{grid-template-columns:1fr auto;align-items:center}
 .c input[type=color]{width:44px;height:24px;padding:0;border:1px solid var(--line2);border-radius:4px;background:none}
 .c .hint{color:var(--tx3);font-size:11.5px;line-height:1.35}
+.zmk{display:grid;gap:6px}.zmt{font-size:11px;color:var(--tx3);margin-top:2px}.zmg{display:flex;flex-wrap:wrap;gap:5px}.zmg button{padding:5px 9px;font-size:12px}.zmg button.on{background:var(--acc);border-color:var(--acc);color:#141414;font-weight:600}#zmMsg:empty{display:none}#zmMsg.warn{color:#ffb86b}
 .chips{display:flex;gap:4px}
 .chips button{flex:1 1 0;padding:4px 0;font-variant-numeric:tabular-nums}
 .stock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px}
@@ -613,7 +614,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>, (virgule) · . (point)</td><td>Insérer à la tête de lecture · ajouter à la fin du montage</td></tr><tr><td>Échap</td><td>Fermer la fenêtre Source</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer (il se cale tout seul sur les autres clips ; maintenez Alt pour un placement libre). Molette avec Cmd/Ctrl : zoom. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 53 (28 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 54 (28 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -1060,6 +1061,7 @@ const DEF={
  fin:{on:true,ev:0,con:0,fade:0,sat:0,vib:0,temp:0,tint:0,g:1},
  net:{on:false,amt:.4,rad:1,clar:0,g:1},
  zone:{on:false,x:.5,y:.4,size:.18,ratio:1.3,soft:.35,lens:1,diff:.5,grain:0},
+ msk:{on:false,ks:'',pts:'',inv:false,soft:.12,op:1},
  col:{on:true,st:0,sg:0,sl:0,mt:0,mg:0,ml:0,ht:0,hg:0,hl:0,ssat:0,hsat:0,fam:'R',...Object.fromEntries([...'ROYGCBM'].flatMap(k=>[['h'+k,0],['s'+k,0],['l'+k,0]])),g:1},
  vid:{on:true,cam:'std',ev:0,roll:.5},
  dmg:{on:false,dust:.3,hair:.15,scr:.2,leak:0,edge:0,edgeCol:'noir',age:0,seed:1,weave:.2,g:1},
@@ -1096,11 +1098,19 @@ const LOOKS=[
  {n:'Jouet plastique',s:{film:{stock:'lomo400'},hal:{on:true,amt:.4},grain:{amt:.55},lens:{on:true,...lensV('plastique')}}}
 ];
 function merge(base,over){const o=clone(base);for(const k in over||{}){if(o[k]&&typeof o[k]==='object'&&typeof over[k]==='object')Object.assign(o[k],over[k]);else o[k]=over[k];}return o;}
+/* Masque IA : la recette d'une zone (classes reconnues et points cliqués), rangée dans l'état du nœud */
+const ZK={person:'Personne entière',bg:'Arrière-plan',hair:'Cheveux',skin:'Peau',face:'Peau du visage',cloth:'Vêtements',acc:'Accessoires',iris:'Iris',sclera:'Blanc des yeux',brows:'Sourcils',lips:'Lèvres',teeth:'Dents'};
+const ZSEG={bg:[0],hair:[1],skin:[2,3],face:[3],cloth:[4],acc:[5],person:[1,2,3,4,5]},ZFACE=['iris','sclera','brows','lips','teeth'];
+const zmKs=m=>[...new Set(String(m&&m.ks||'').split(',').filter(k=>ZK.hasOwnProperty(k)))];
+const zmPts=m=>String(m&&m.pts||'').split(';').map(q=>q.split(',').map(Number)).filter(p=>p.length===2&&p.every(v=>v>=0&&v<=1)).slice(0,12);
+const zmKey=m=>zmKs(m).join()+'|'+zmPts(m).map(p=>p.map(v=>v.toFixed(4)).join()).join(';')+'|'+(Math.min(1,Math.max(0,+m.soft||0))).toFixed(2);
+const zmOn=m=>!!(m&&m.on&&(zmKs(m).length||zmPts(m).length));
 function sanitize(s,sub){ // valide un état chargé depuis un fichier
   const o=clone(DEF);if(!s||typeof s!=='object')return o;
   if(typeof s.lock==='boolean')o.lock=s.lock;
-  for(const m of ['base','lens','prism','diff','glow','hal','film','grain','fin','net','col','zone','dmg','flick','vid','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
+  for(const m of ['base','lens','prism','diff','glow','hal','film','grain','fin','net','col','zone','msk','dmg','flick','vid','ref']){const src=s[m];if(!src||typeof src!=='object')continue;
     for(const k in o[m]){const v=src[k],d=DEF[m][k];if(typeof v!==typeof d)continue;if(typeof v==='number'&&!isFinite(v))continue;o[m][k]=v;}}
+  o.msk.ks=zmKs(o.msk).join();o.msk.pts=zmPts(o.msk).map(p=>p.join()).join(';');o.msk.soft=Math.min(1,Math.max(0,o.msk.soft));o.msk.op=Math.min(1,Math.max(0,o.msk.op));if(!o.msk.ks&&!o.msk.pts)o.msk.on=false;
   if(!VCAM_BY[o.vid.cam])o.vid.cam='std';if(!(o.prism.type in PRT))o.prism.type='facettes';o.prism.n=Math.min(8,Math.max(2,Math.round(o.prism.n)));
   if(!STOCK_BY[o.film.stock])o.film.stock=DEF.film.stock;
   if(!LENSES.some(l=>l.id===o.lens.preset))o.lens.preset='perso';if(!STREAKC[o.lens.streakCol])o.lens.streakCol='bleu';
@@ -1127,12 +1137,14 @@ function sanitize(s,sub){ // valide un état chargé depuis un fichier
 const NGLOB=['lock','vid','zone'],NMAX=8;
 const NEUTRAL=(()=>{const o=clone(DEF);for(const k in o)if(o[k]&&typeof o[k]==='object'&&'on' in o[k])o[k].on=false;return o;})();
 const nodePull=st=>{const o={};for(const k in DEF)if(!NGLOB.includes(k))o[k]=st[k];return o;};
-function nodeStates(st){ // états à rendre, dans l'ordre : seulement les nœuds activés (au moins un état, neutre si tout est coupé)
-  const ch=st.chain;if(!ch)return [st];
-  const g={lock:st.lock,vid:st.vid,zone:st.zone},out=[];
-  ch.nodes.forEach((n,k)=>{if(n.on===false)return;if(k===ch.i){const o=Object.assign({},st);delete o.chain;out.push(o);}else if(n.st)out.push(Object.assign({},n.st,g));});
-  return out.length?out:[Object.assign({},NEUTRAL,g)];
+function nodeStates(st,raw){ // états à rendre, dans l'ordre : seulement les nœuds activés (au moins un état, neutre si tout est coupé)
+  const ch=st.chain,g={lock:st.lock,vid:st.vid,zone:st.zone};let out=[];
+  if(!ch)out=[st];else ch.nodes.forEach((n,k)=>{if(n.on===false)return;if(k===ch.i){const o=Object.assign({},st);delete o.chain;out.push(o);}else if(n.st)out.push(Object.assign({},n.st,g));});
+  if(!out.length)out=[Object.assign({},NEUTRAL,g)];
+  if(!raw&&out.some(o=>zmOn(o.msk))){const N=Object.assign({},NEUTRAL,g);if(zmOn(out[0].msk))out.unshift(N);if(zmOn(out[out.length-1].msk))out.push(N);} // nœud à zone : il mélange ce qui le précède avec son propre rendu
+  return out;
 }
+const nodeFlat=st=>{const L=nodeStates(st,true).filter(o=>!zmOn(o.msk));return L.length?L:[Object.assign({},NEUTRAL,{lock:st.lock,vid:st.vid,zone:st.zone})];}; // sans les nœuds à zone (plugin Resolve, LUT : pas de masque possible)
 
 /* ---------- Espaces colorimétriques d'entrée (le profil d'origine est conservé à l'export) ---------- */
 const SPACES={
@@ -1686,8 +1698,9 @@ function chainRun(img,set,L,fit,fresh){
     prepare(set,S);
     if(fit){const r=L[k].ref;F.refU=null;if(r&&r.on&&r.sig&&r.amt>0){F.refU=refFit(set,S,r);Object.assign(S.U,F.refU);}
       F.m=L[k].lock?lockGamma(set,S,[k,JSON.stringify(S.st.base)+JSON.stringify(S.st.vid)],same):{g:1};F.g=F.m.g;}
-    if(!last){const o=rt(set,'nd'+(pv?k:k&1),W,H);
-      draw(set,S,o,null,Object.assign({uA:[1/W,1/H],uB:[0,0],uOutMode:2,uLockG:F.g,uGrainRes:Math.max(W,H)},img.video?{uSeed:11+fr%4096}:null));
+    if(!last){const zm=L[k].msk,zon=!!inp&&zmOn(zm),o=rt(set,'nd'+(pv?k:k&1),W,H),t=zon?rt(set,'nx',W,H):o;
+      draw(set,S,t,null,Object.assign({uA:[1/W,1/H],uB:[0,0],uOutMode:2,uLockG:F.g,uGrainRes:Math.max(W,H)},img.video?{uSeed:11+fr%4096}:null));
+      if(zon){const zt=zmTex(img,zm);zmProg();pass(PR.zmix,o,{uPrev:inp,uTex:t.tex,uMask:zt||GLX.dummy,uOp:zt?Math.min(1,Math.max(0,zm.op)):0,uInv:zm.inv?1:0});} // hors de la zone, l'image d'avant le nœud
       F.key=pv?key:'';inp=o.tex;}
   }
   for(let k=pv?n-1:Math.min(n-1,2);k<NMAX;k++){const r=set.rts.get('nd'+k);if(r){freeRT(r);set.rts.delete('nd'+k);}}
@@ -2036,6 +2049,7 @@ async function lutMake(N){
     return {name:('Studio8_'+look+'_'+nm+'_to_Rec709_'+N).slice(0,80)+'.cube',txt,cam};
   }finally{freeSet(img.pv);gl.deleteTexture(lt);dirty=true;invalidate();}}
 async function renderFull(img,st,lockG,fmt,quality,onProg){
+  await zmReady(img,st); // les zones des nœuds à masque sont calculées avant le rendu
   if(!img.full)img.full=img.pv&&img.pv.k===1?img.pv:Object.assign(mkSet(img.W,img.H,texFromHalf(img.W,img.H,img.data)),{k:0});
   const set=img.full,L=nodeStates(st),W=img.W,H=img.H,long=Math.max(W,H);
   chainRun(img,img.pv,L,true,true); // référence et verrou d'exposition mesurés sur l'aperçu, nœud par nœud
@@ -2130,6 +2144,7 @@ const MODS=[
  {id:'base',t:'Réglages de base',c:[R('ev','Exposition',-3,3,.01,ev),R('con','Contraste',-1,1,.01,sgn),R('piv','Pivot du contraste (sombre ↔ clair)',-1,1,.01,sgn),
    R('hi','Hautes lumières',-1,1,.01,sgn),R('sh','Ombres',-1,1,.01,sgn),R('sat','Saturation',-1,1,.01,sgn),{type:'head',l:'Balance des blancs'},
    R('temp','Température (bleu ↔ jaune)',-1,1,.01,sgn),R('tint','Teinte (vert ↔ magenta)',-1,1,.01,sgn),{type:'wbpick'},G()]},
+ {id:'msk',t:'Masque IA (zone de ce nœud)',c:[{type:'mpick'},R('soft','Douceur du bord',0,1),R('op','Force dans la zone',0,1),{k:'inv',l:'Inverser : tout sauf la zone',type:'check'}]},
  {id:'ref',t:'Référence',c:[{k:'sig',type:'refpick'},R('amt','Force',0,1.5),R('tone','Tons (noirs, blancs)',0,1),R('col','Couleur (dominantes, saturation)',0,1)]},
  {id:'lens',t:'Objectif',c:[
    {k:'preset',type:'lens',set:v=>{if(v!=='perso')Object.assign(state.lens,lensV(v));}},
@@ -2201,8 +2216,8 @@ function histGo(d){clearTimeout(histT);histPush();if(MT.on){mtHistGo(d);return;}
 let nodeT=0;
 const typing=t=>{const tg=t&&t.tagName;return tg==='TEXTAREA'||(tg==='INPUT'&&!/^(range|checkbox|color|button|file|radio)$/.test(t.type))||!!(t&&t.isContentEditable);};
 const keepOwn=(dst,own)=>{dst.lock=own.lock;if(own.zone)dst.zone=clone(own.zone);if(own.vid)dst.vid=clone(own.vid);if(own.base)dst.base=clone(own.base);return dst;}; // exposition, blancs et contraste de base restent propres à chaque image
-const TSHORT={vid:'Source vidéo',base:'Réglages de base',ref:'Référence',lens:'Objectif',prism:'Prisme',flick:'Flicker',diff:'Diffusion',glow:'Glow',hal:'Halation',film:'Pellicule',grain:'Grain',fin:'Finitions',col:'Couleur',zone:'Zone protégée',dmg:'Usure du film',net:'Netteté'};
-const ICO={vid:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5l6-3v9l-6-3z"/>',
+const TSHORT={msk:'Masque IA',vid:'Source vidéo',base:'Réglages de base',ref:'Référence',lens:'Objectif',prism:'Prisme',flick:'Flicker',diff:'Diffusion',glow:'Glow',hal:'Halation',film:'Pellicule',grain:'Grain',fin:'Finitions',col:'Couleur',zone:'Zone protégée',dmg:'Usure du film',net:'Netteté'};
+const ICO={msk:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 18c.6-3 2.8-4.5 5.5-4.5s4.900 1.500 5.500 4.500"/>',vid:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5l6-3v9l-6-3z"/>',
  base:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/><path d="M12 1.2v1.3M12 21.5v1.3"/>',
  ref:'<rect x="3" y="4" width="11" height="9" rx="1.5"/><rect x="10" y="11" width="11" height="9" rx="1.5"/>',
  lens:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>',
@@ -2348,6 +2363,7 @@ function buildUI(){
       if(C.type==='wbpick'){
         const b=el('button',null,'Pipette : cliquer un gris ou un blanc dans l\'image…'),h=el('div','hint','Cliquez sur quelque chose qui doit être neutre (mur blanc, chemise, carton gris) : température et teinte se règlent seules. Ces réglages passent avant le look ; avec le verrou d\'exposition, c\'est l\'exposition réglée ici qui est conservée. Ils restent propres à chaque image : appliquer un look ou coller un étalonnage n\'y touche pas.');box.append(b,h);
         b.onclick=()=>{if(!cur){toast('Ouvrez d\'abord une photo ou une vidéo.');return;}pickWB=true;pickZone=false;viewer.style.cursor='crosshair';toast('Cliquez maintenant sur un gris ou un blanc dans l\'image.',true);};
+      }else if(C.type==='mpick'){zmUI(box);
       }else if(C.type==='zpick'){
         const b=el('button',null,'Cliquer sur le visage dans l\'image…'),h=el('div','hint','La zone (ovale orange) garde l\'image plus propre : les effets choisis ci-dessous y sont réduits. Elle est propre à chaque photo.');box.append(b,h);
         b.onclick=()=>{pickZone=true;viewer.style.cursor='crosshair';toast('Cliquez maintenant sur le visage (ou l\'objet) dans l\'image.',true);};
@@ -2470,7 +2486,7 @@ const VSP=[],COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches;}cat
 for(const n of ['click','keydown','touchend'])window.addEventListener(n,e=>{if(!e.isTrusted||VSP.length>=(MT.on?3:1))return;try{const v=document.createElement('video');v.muted=true;VSP.push(v);}catch(x){}},true);
 try{if(/iPhone|iPod/.test(navigator.userAgent))document.documentElement.classList.add('iph');}catch(e){} // iPhone : champs en 16 px, sinon Safari zoome la page dès qu'on touche un champ
 for(const n of ['visibilitychange','pagehide'])(n==='pagehide'?window:document).addEventListener(n,()=>{if(n==='visibilitychange'&&!document.hidden)return;try{if(REC||XL)return;saveCur();if(MT.on)mtSave();keepNow();}catch(e){}}); // l'application passe à l'arrière-plan (iPad, iPhone) : tout est enregistré sur-le-champ
-function release(img){if(!img)return;{const i=PL.indexOf(img);if(i>=0)PL.splice(i,1);if(MT.nx===img)MT.nx=null;}if(img._dc){img._dc.width=img._dc.height=1;img._dc=img._dx=null;}if(img.video){const v=img.video;try{v.pause();for(const q of img._ls||[])v.removeEventListener(q[0],q[1]);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();v.remove();URL.revokeObjectURL(img.url);gl.deleteTexture(img.vtex);if(img.aSrc)img.aSrc.disconnect();if(VSP.length<3)VSP.push(v);}catch(e){}img.video=null;$('#vbar').hidden=true;}if(img.mask&&img.mask.tA){gl.deleteTexture(img.mask.tA);gl.deleteTexture(img.mask.tB);img.mask.tA=img.mask.tB=null;}if(img.full&&img.full!==img.pv)freeSet(img.full);freeSet(img.pv);img.pv=img.full=null;img.data=null;img._p=null;}
+function release(img){if(!img)return;zmFree(img);{const i=PL.indexOf(img);if(i>=0)PL.splice(i,1);if(MT.nx===img)MT.nx=null;}if(img._dc){img._dc.width=img._dc.height=1;img._dc=img._dx=null;}if(img.video){const v=img.video;try{v.pause();for(const q of img._ls||[])v.removeEventListener(q[0],q[1]);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();v.remove();URL.revokeObjectURL(img.url);gl.deleteTexture(img.vtex);if(img.aSrc)img.aSrc.disconnect();if(VSP.length<3)VSP.push(v);}catch(e){}img.video=null;$('#vbar').hidden=true;}if(img.mask&&img.mask.tA){gl.deleteTexture(img.mask.tA);gl.deleteTexture(img.mask.tB);img.mask.tA=img.mask.tB=null;}if(img.full&&img.full!==img.pv)freeSet(img.full);freeSet(img.pv);img.pv=img.full=null;img.data=null;img._p=null;}
 function setImage(img){
   release(cur);cur=attach(img);view.mode='fit';view.cx=view.cy=.5;dirty=true;
   $('#drop').style.display='none';for(const b of ['#bExport','#bBefore','#bSplit','#bZoom'])$(b).disabled=false;
@@ -3726,6 +3742,106 @@ function ttInit(){
   $('#ttKeyOk').onclick=()=>{const v=$('#ttKeyIn').value.trim();if(!v){ttKeyUI(false);return;}if(!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(v)){ttMsg('Cette clé n\'a pas la forme attendue (elle commence par sk-ant-).',true);return;}try{localStorage.setItem(AIK,v);}catch(e){}$('#ttKeyIn').value='';ttKeyUI(false);ttMsg('Clé enregistrée sur cet appareil. Vous pouvez lancer votre demande.');};
   $('#ttKeyDel').onclick=()=>{try{localStorage.removeItem(AIK);}catch(e){}ttKeyUI(false);ttMsg('Clé effacée de cet appareil.');};
   aiSample().then(s=>{if(s){$('#ttKey').hidden=true;$('#ttKeyRow').hidden=true;}});mtFmtUI();}
+/* ---------- Masque IA : la zone d'un nœud ----------
+   Chaque nœud peut être limité à une zone reconnue dans la photo (cheveux, peau, vêtements, arrière-plan, yeux, lèvres, dents, objet cliqué).
+   L'état ne garde que la recette (« msk ») ; le masque est calculé pour chaque photo, sur l'appareil : aucune image ne part ailleurs.
+   Les modèles (MediaPipe, licence Apache 2.0) sont chargés à la première utilisation depuis le dossier « ia » de l'application. */
+const ZG=[['Personne et décor',['person','bg','hair','skin','face','cloth','acc']],['Visage',['iris','sclera','brows','lips','teeth']]];
+const ZMAX=1280,ZM={show:false,lib:null,libP:null,seg:null,fl:null,it:null,run:false,todo:[],msg:'',warn:false,
+  base:location.protocol!=='file:'&&/^(localhost|127\.0\.0\.1|[a-z0-9-]+\.github\.io)$/.test(location.hostname)?new URL('ia/',location.href).href:'https://otakoucameraman.github.io/studio-8-vision-app/ia/'};
+const ZP={lipO:[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185],lipI:[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191],
+  eyeL:[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466],eyeR:[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],
+  browL:[300,293,334,296,336,285,295,282,283,276],browR:[70,63,105,66,107,55,65,52,53,46],irisL:[473,474,475,476,477],irisR:[468,469,470,471,472]};
+function zmSay(t,warn){ZM.msg=t||'';ZM.warn=!!warn;const e=$('#zmMsg');if(e){e.textContent=ZM.msg;e.classList.toggle('warn',ZM.warn);}}
+function zmLib(){if(ZM.lib)return Promise.resolve(ZM.lib);
+  if(!ZM.libP)ZM.libP=(async()=>{const V=await import(ZM.base+'vision.js'),fs=await V.FilesetResolver.forVisionTasks(ZM.base+'wasm');ZM.lib={V,fs};return ZM.lib;})().catch(e=>{ZM.libP=null;throw e;});
+  return ZM.libP;}
+const zmOpt=f=>({baseOptions:{modelAssetPath:ZM.base+f,delegate:'CPU'},outputCategoryMask:false,outputConfidenceMasks:true});
+function zmFit(m,w,h){const a=m.getAsFloat32Array(),mw=m.width,mh=m.height;if(mw===w&&mh===h)return a;const o=new Float32Array(w*h);for(let y=0;y<h;y++){const sy=Math.min(mh-1,Math.floor(y*mh/h))*mw;for(let x=0;x<w;x++)o[y*w+x]=a[sy+Math.min(mw-1,Math.floor(x*mw/w))];}return o;}
+/* l'image telle qu'elle est ouverte, sans aucun réglage, ramenée à 1280 px : c'est elle que les modèles regardent */
+function zmPixels(img){const k=Math.min(1,ZMAX/Math.max(img.W,img.H)),w=Math.max(8,Math.round(img.W*k)),h=Math.max(8,Math.round(img.H*k));
+  const L=[Object.assign({},NEUTRAL,{vid:state.vid})],S=chainRun(img,img.pv,L,true,true),r=mkRT(w,h,true);
+  draw(img.pv,S,r,null,{uA:[1/w,1/h],uB:[0,0],uLockG:img.nfit[0].g,uGrainRes:Math.max(w,h),uOutMode:1});
+  const px=new Uint8ClampedArray(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);freeRT(r);img.nfit=null;dirty=true;
+  for(let i=3;i<px.length;i+=4)px[i]=255;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(px,w,h),0,0);
+  const Y=new Float32Array(w*h);for(let i=0,j=0;i<Y.length;i++,j+=4)Y[i]=(px[j]*.299+px[j+1]*.587+px[j+2]*.114)/255;return {c,px,Y,w,h,obj:new Map()};}
+/* moyenne sur un carré de côté 2r+1, bords répétés */
+function zmBox(a,w,h,r,t){const o=new Float32Array(a.length);if(!t)t=new Float32Array(a.length);const k=1/(2*r+1);
+  for(let y=0;y<h;y++){const b=y*w;let s=a[b]*(r+1);for(let x=1;x<=r;x++)s+=a[b+Math.min(w-1,x)];for(let x=0;x<w;x++){t[b+x]=s*k;s+=a[b+Math.min(w-1,x+r+1)]-a[b+Math.max(0,x-r)];}}
+  for(let x=0;x<w;x++){let s=t[x]*(r+1);for(let y=1;y<=r;y++)s+=t[Math.min(h-1,y)*w+x];for(let y=0;y<h;y++){o[y*w+x]=s*k;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}
+  return o;}
+/* filtre guidé : le masque grossier du modèle épouse les contours réels de l'image */
+function zmGuide(p,I,w,h,r,eps){const n=w*h,t=new Float32Array(n),x=new Float32Array(n),mI=zmBox(I,w,h,r,t),mp=zmBox(p,w,h,r,t);
+  for(let i=0;i<n;i++)x[i]=I[i]*I[i];const cII=zmBox(x,w,h,r,t);for(let i=0;i<n;i++)x[i]=I[i]*p[i];const cIp=zmBox(x,w,h,r,t);
+  for(let i=0;i<n;i++){const a=(cIp[i]-mI[i]*mp[i])/(cII[i]-mI[i]*mI[i]+eps);cIp[i]=a;cII[i]=mp[i]-a*mI[i];}
+  const ma=zmBox(cIp,w,h,r,t),mb=zmBox(cII,w,h,r,t);for(let i=0;i<n;i++){const q=ma[i]*I[i]+mb[i];p[i]=q<0?0:q>1?1:q;}return p;}
+function zmPoly(x,F,ids,w,h){x.moveTo(F[ids[0]].x*w,F[ids[0]].y*h);for(let i=1;i<ids.length;i++)x.lineTo(F[ids[i]].x*w,F[ids[i]].y*h);x.closePath();}
+/* parties du visage, tracées d'après les repères (478 points par visage) */
+function zmFaceParts(R,faces,ks,acc){const {w,h,px}=R,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+  const lay=draw=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';x.filter='blur('+Math.max(.6,w/900).toFixed(1)+'px)';draw();x.filter='none';return x.getImageData(0,0,w,h).data;};
+  const add=(d,test)=>{for(let i=0,j=3;i<acc.length;i++,j+=4){if(!d[j])continue;let v=d[j]/255;if(test)v*=test(j-3);if(v>acc[i])acc[i]=v;}};
+  const iris=(F,ids)=>{const c0=F[ids[0]];let r=0;for(let i=1;i<5;i++)r+=Math.hypot((F[ids[i]].x-c0.x)*w,(F[ids[i]].y-c0.y)*h);return [c0.x*w,c0.y*h,r/4];};
+  for(const F of faces){if(!F||F.length<478)continue;
+    if(ks.includes('lips'))add(lay(()=>{x.beginPath();zmPoly(x,F,ZP.lipO,w,h);zmPoly(x,F,ZP.lipI,w,h);x.fill('evenodd');}));
+    if(ks.includes('brows'))add(lay(()=>{x.beginPath();zmPoly(x,F,ZP.browL,w,h);zmPoly(x,F,ZP.browR,w,h);x.fill();}));
+    if(ks.includes('teeth')){const d=lay(()=>{x.beginPath();zmPoly(x,F,ZP.lipI,w,h);x.fill();});let s=0,n=0;for(let j=3;j<d.length;j+=4)if(d[j]>128){s+=px[j-3]+px[j-2]+px[j-1];n++;}
+      const mean=n?s/n/3:0;if(n>12)add(d,j=>{const r=px[j],g=px[j+1],b=px[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(r+g+b)/3,sat=mx?(mx-mn)/mx:0;return l>mean*.92&&sat<.5?1:0;});}
+    for(const [E,I] of [[ZP.eyeL,ZP.irisL],[ZP.eyeR,ZP.irisR]]){const [cx,cy,r]=iris(F,I);
+      if(ks.includes('iris'))add(lay(()=>{x.save();x.beginPath();zmPoly(x,F,E,w,h);x.clip();x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.restore();}));
+      if(ks.includes('sclera'))add(lay(()=>{x.beginPath();zmPoly(x,F,E,w,h);x.moveTo(cx+r*1.08,cy);x.arc(cx,cy,r*1.08,0,7);x.fill('evenodd');}));}}}
+async function zmMake(img,m){const ks=zmKs(m),pts=zmPts(m),notes=[];if(!img.zraw)img.zraw=zmPixels(img);const R=img.zraw,{w,h}=R,n=w*h,acc=new Float32Array(n);
+  const segK=ks.filter(k=>ZSEG[k]),faceK=ks.filter(k=>ZFACE.includes(k));
+  if(!ZM.lib)zmSay('Chargement de la reconnaissance (une seule fois)…');const {V,fs}=await zmLib();zmSay('Analyse de la photo…');await tick();
+  if(segK.length){if(!R.seg){if(!ZM.seg)ZM.seg=await V.ImageSegmenter.createFromOptions(fs,Object.assign(zmOpt('seg.tflite'),{runningMode:'IMAGE'}));
+      const r=ZM.seg.segment(R.c);R.seg=r.confidenceMasks.map(q=>{const a=zmFit(q,w,h),u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=a[i]*255+.5;return u;});if(r.close)r.close();await tick();}
+    for(const ci of new Set(segK.flatMap(k=>ZSEG[k]))){const a=R.seg[ci];if(a)for(let i=0;i<n;i++)acc[i]+=a[i]/255;}for(let i=0;i<n;i++)if(acc[i]>1)acc[i]=1;}
+  for(const p of pts){const id=p.join();let a=R.obj.get(id);
+    if(!a){if(!ZM.it)ZM.it=await V.InteractiveSegmenter.createFromOptions(fs,zmOpt('touch.tflite'));const r=ZM.it.segment(R.c,{keypoint:{x:p[0],y:p[1]}});const f=zmFit(r.confidenceMasks[0],w,h);a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=f[i]*255+.5;if(r.close)r.close();R.obj.set(id,a);await tick();}
+    for(let i=0;i<n;i++){const v=a[i]/255;if(v>acc[i])acc[i]=v;}}
+  if(segK.length||pts.length){zmGuide(acc,R.Y,w,h,Math.max(3,Math.round(Math.max(w,h)/140)),1e-3);for(let i=0;i<n;i++){const v=(acc[i]-.08)/.84;acc[i]=v<0?0:v>1?1:v;}await tick();}
+  if(faceK.length){if(!R.faces){if(!ZM.fl)ZM.fl=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:ZM.base+'face.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:8});R.faces=ZM.fl.detect(R.c).faceLandmarks||[];}
+    if(R.faces.length)zmFaceParts(R,R.faces,faceK,acc);else notes.push('aucun visage reconnu sur cette photo (trop petit, de dos ou caché) : '+faceK.map(k=>ZK[k].toLowerCase()).join(', ')+' non sélectionné'+(faceK.length>1?'s':''));}
+  let out=acc;const sr=Math.round((+m.soft||0)*Math.max(w,h)*.02);if(sr>0){const t=new Float32Array(n);out=zmBox(zmBox(acc,w,h,sr,t),w,h,sr,t);}
+  const u=new Uint8Array(n*4);let cov=0;for(let i=0,j=0;i<n;i++,j+=4){const v=out[i]*255+.5|0;u[j]=u[j+1]=u[j+2]=v;u[j+3]=255;cov+=v;}
+  const tex=mkTex(gl.RGBA8,w,h);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,u);return {tex,w,h,cov:cov/255/n,note:notes.join(' ; ')};}
+async function zmPump(){if(ZM.run)return;ZM.run=true;
+  try{await tick(); // jamais au milieu d'un rendu en cours
+    while(ZM.todo.length){const {img,m,key,done}=ZM.todo.shift();let z;
+      try{z=await zmMake(img,m);zmSay(z.note?'Attention : '+z.note+'.':z.cov<.0008?'Rien n\'a été trouvé pour cette sélection sur cette photo.':'',!!z.note||z.cov<.0008);}
+      catch(e){console.error(e);z={err:1};const off=!navigator.onLine||/fetch|import|load|network|module/i.test(String(e&&e.message||e));
+        zmSay(off?'La reconnaissance n\'a pas pu se charger. Elle demande Internet la première fois, et elle n\'est pas disponible dans la page Claude : utilisez l\'application ou le lien direct.':'La reconnaissance a échoué sur cette photo : '+String(e&&e.message||e).slice(0,120),true);}
+      if(img.zms){img.zms.set(key,z);img.zv=(img.zv|0)+1;img.nfit=null;}done(z);dirty=true;invalidate();}}
+  finally{ZM.run=false;}}
+function zmAsk(img,m){const key=zmKey(m);if(!img.zms)img.zms=new Map();const z=img.zms.get(key);if(z)return z.p||Promise.resolve(z);
+  let done;const p=new Promise(r=>{done=r;});img.zms.set(key,{p});ZM.todo.push({img,m:{ks:m.ks,pts:m.pts,soft:m.soft},key,done});zmPump();return p;}
+/* texture du masque pour ce nœud ; null tant qu'il n'est pas prêt (le nœud est alors sans effet) */
+function zmTex(img,m){if(!img||img.video||!img.pv||!zmOn(m))return null;const z=img.zms&&img.zms.get(zmKey(m));if(z)return z.tex||null;zmAsk(img,m);return null;}
+async function zmReady(img,st){if(!img||img.video)return;for(const o of nodeStates(st,true))if(zmOn(o.msk))await zmAsk(img,o.msk);}
+function zmFree(img){if(img&&img.zms){for(const z of img.zms.values())if(z.tex)gl.deleteTexture(z.tex);img.zms=null;}if(img)img.zraw=null;}
+function zmProg(){if(!PR.zmix){PR.zmix=mkProg('uniform sampler2D uPrev,uTex,uMask;uniform float uOp,uInv;void main(){float m=texture(uMask,vUV).r;m=mix(m,1.-m,uInv)*uOp;o=mix(texture(uPrev,vUV),texture(uTex,vUV),m);}');
+    PR.zov=mkProg('uniform sampler2D uMask;uniform float uInv;void main(){float m=texture(uMask,vec2(vUV.x,1.-vUV.y)).r;m=mix(m,1.-m,uInv)*.55;o=vec4(1.,.16,.12,1.)*m;}');}}
+/* la zone du nœud affiché, en rouge par-dessus l'image */
+function zmPaint(r){if(!ZM.show||MT.on||!cur||cur.video||!zmOn(state.msk)||!r)return;const t=zmTex(cur,state.msk);if(!t)return;zmProg();
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);try{pass(PR.zov,null,{uMask:t,uInv:state.msk.inv?1:0},[Math.round(r.x),Math.round(canvas.height-r.y-r.dh),Math.round(r.dw),Math.round(r.dh)]);}finally{gl.disable(gl.BLEND);}}
+/* change la recette du nœud ; si le nœud contient déjà des réglages, la zone va sur un nouveau nœud (comme un nœud à masque) */
+function zmEdit(fn){if(!cur){toast('Ouvrez d\'abord une photo.');return;}if(MT.on||cur.video){toast('Le masque IA marche sur les photos, en mode Retouche. Il n\'est pas encore disponible pour la vidéo.');return;}
+  let fresh=false;if(!zmOn(state.msk)&&MODS.some(M=>!['vid','zone','msk'].includes(M.id)&&state[M.id]&&state[M.id].on&&(M.id!=='ref'||state.ref.sig))){if(!nodeAdd(false,true))return;fresh=true;}
+  if(cur.zms)for(const [k,z] of [...cur.zms])if(z.err)cur.zms.delete(k); // après un échec (pas d'Internet…), un nouveau geste relance la reconnaissance
+  const was=zmOn(state.msk);fn(state.msk);state.msk.ks=zmKs(state.msk).join();state.msk.pts=zmPts(state.msk).map(p=>p.map(v=>+v.toFixed(4)).join()).join(';');state.msk.on=!!(state.msk.ks||state.msk.pts);
+  if(state.msk.on)ZM.show=true;zmSay('');syncUI();changed();
+  if(state.msk.on&&!was)toast(fresh?'Zone sélectionnée (en rouge) sur un nouveau nœud. Réglez maintenant ce nœud — Réglages de base, Étalonnage couleur, Pellicule… — seule la zone change.':'Zone sélectionnée (en rouge). Les réglages de ce nœud ne s\'appliquent plus que dans la zone.',true);}
+function zmUI(box){const wrap=el('div','zmk'),chips={};
+  for(const [name,ids] of ZG){const t=el('div','zmt');t.textContent=name;const g=el('div','zmg');wrap.append(t,g);
+    for(const k of ids){const b=el('button');b.type='button';b.textContent=ZK[k];b.onclick=()=>zmEdit(m=>{const s=new Set(zmKs(m));s.has(k)?s.delete(k):s.add(k);m.ks=[...s].join();});chips[k]=b;g.append(b);}}
+  const t2=el('div','zmt');t2.textContent='Objet de la scène (eau, carrelage, meuble, bijou…)';const g2=el('div','zmg'),bo=el('button'),bx=el('button');bo.type=bx.type='button';bo.textContent='＋ Cliquer un objet dans l\'image';bx.textContent='Retirer les objets';
+  bo.onclick=()=>{if(!cur||MT.on||cur.video){zmEdit(()=>{});return;}pickZone='msk';pickWB=false;viewer.style.cursor='crosshair';toast('Cliquez maintenant sur l\'objet à sélectionner dans l\'image.',true);};
+  bx.onclick=()=>zmEdit(m=>{m.pts='';});g2.append(bo,bx);
+  const g3=el('div','zmg'),bs=el('button'),bn=el('button');bs.type=bn.type='button';bn.textContent='Tout désélectionner';bs.onclick=()=>{ZM.show=!ZM.show;syncUI();dirty=true;invalidate();};bn.onclick=()=>zmEdit(m=>{m.ks='';m.pts='';});g3.append(bs,bn);
+  const msg=el('div','hint');msg.id='zmMsg';const h=el('div','hint');h.textContent='Touchez une ou plusieurs zones : ce nœud ne s\'applique plus que là. Pour retoucher une autre zone, ajoutez un nœud (＋ en haut) et choisissez-la ici. La reconnaissance se fait sur votre appareil ; la recette suit quand vous copiez l\'étalonnage sur une autre photo.';
+  wrap.append(t2,g2,g3,msg,h);box.append(wrap);
+  if(!ZM.hook){ZM.hook=true;$('#panel').addEventListener('pointerdown',e=>{if(ZM.show&&!e.target.closest('.zmk')&&e.target.closest('input,select,canvas.cwheel,.c button')){ZM.show=false;syncUI();dirty=true;invalidate();}},true);} // dès qu'on règle autre chose, le rouge s'efface pour laisser voir le résultat
+  syncers.push(()=>{const s=new Set(zmKs(state.msk)),np=zmPts(state.msk).length;for(const k in chips)chips[k].classList.toggle('on',s.has(k));bx.hidden=!np;bo.textContent=np?'＋ Ajouter un objet ('+np+' sélectionné'+(np>1?'s':'')+')':'＋ Cliquer un objet dans l\'image';
+    bs.textContent=ZM.show?'👁 Cacher la zone':'👁 Voir la zone en rouge';bs.classList.toggle('on',ZM.show);bs.disabled=bn.disabled=!zmOn(state.msk);msg.textContent=ZM.msg;msg.classList.toggle('warn',ZM.warn);});}
 const pvMem=new Map();let fullT=0,openTk=0,openIt=null;const shut={dir:0,spd:1,t:0};
 function pvEncode(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d'),im=x.createImageData(p.w,p.h),d=im.data,f=p.f;
   for(let i=0,o=0;i<f.length;i+=3,o+=4){d[o]=Math.pow(Math.min(Math.max(f[i],0),1),1/2.2)*255+.5;d[o+1]=Math.pow(Math.min(Math.max(f[i+1],0),1),1/2.2)*255+.5;d[o+2]=Math.pow(Math.min(Math.max(f[i+2],0),1),1/2.2)*255+.5;d[o+3]=255;}
@@ -3827,7 +3943,7 @@ async function rtInbox(){if(rtBusy||!DESK)return;rtBusy=true;
     if(got.length)s8Open(got);
   }catch(e){}finally{rtBusy=false;}}
 /* Le panneau du plugin Resolve reprend les volets de l'application (resolve/build.js) : mêmes réglages, un nom plat « u_volet_réglage » ; les listes voyagent par leur rang */
-function s8Ctls(){const L=[];for(const M of MODS){if(M.id==='vid')continue;L.push([M.id,'on','bool']);if(M.id==='zone')L.push(['zone','x','num'],['zone','y','num']);
+function s8Ctls(){const L=[];for(const M of MODS){if(M.id==='vid'||M.id==='msk')continue;L.push([M.id,'on','bool']);if(M.id==='zone')L.push(['zone','x','num'],['zone','y','num']);
   for(const C of M.c){if(!C.k||C.type==='refpick'||(M.id==='col'&&C.k==='fam'))continue;
     const o=C.type==='lens'?['perso',...LENSES.map(l=>l.id)]:C.type==='stock'?STOCKS.map(s=>s.id):C.type==='sel'||C.type==='chips'?(typeof C.opts==='function'?C.opts():C.opts).map(q=>q[0]):null;
     L.push([M.id,C.k,o?'list':C.type==='check'?'bool':C.type==='color'?'color':'num',o]);}}return L;}
@@ -3838,11 +3954,11 @@ function s8Unflat(P,own){const s=clone(own||DEF);for(const [m,k,t,o] of s8Ctls()
   if(t==='color'){const c=['r','g','b'].map(x=>P[n+'_'+x]);if(c.every(Number.isFinite))s[m][k]='#'+c.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('');continue;}
   const v=P[n];if(!Number.isFinite(v))continue;s[m][k]=t==='bool'?v>.5:t==='list'?(o[Math.round(v)]!==undefined?o[Math.round(v)]:s[m][k]):v;}return s;}
 function s8Look(it,P){try{ // l'image arrive avec le réglage du nœud ; si c'est celui que l'application a déjà, on garde l'état complet (nœuds, référence)
-  const own=it.state?sanitize(it.state):clone(DEF),all=nodeStates(own),F=s8Flat(all[all.length-1]);
+  const own=it.state?sanitize(it.state):clone(DEF),all=nodeFlat(own),F=s8Flat(all[all.length-1]);
   if(it.state&&Object.keys(F).every(k=>!Number.isFinite(P[k])||Math.abs(P[k]-F[k])<.004))return;
   const o=s8Unflat(P,own);delete o.chain;if(!o.ref.sig)o.ref.on=false;it.state=sanitize(o);}catch(e){console.warn(e);}}
 /* Réglage de l'application -> réglages du plugin Studio 8 de Resolve (mêmes noms que dans resolve/template.dctl) */
-function s8ToResolve(){const all=nodeStates(state),st=dosed(all[all.length-1]),P={},miss=[],n=x=>+(+x||0).toFixed(5);
+function s8ToResolve(){const all=nodeFlat(state),st=dosed(all[all.length-1]),P={},miss=[],n=x=>+(+x||0).toFixed(5);
   if(all.length>1)miss.push(all.length+' nœuds (seul le dernier est repris)');
   P.p_Comp=0;P.p_Expo=0;P.p_Temp=0;P.p_Tint=0;P.p_Vig=0;P.p_Breath=0;P.p_LensAmt=1;P.p_S8Lock=n(cur&&cur.lockG||1);
   const f=st.film,PR=PRINTS.filter(q=>q.id!=='none');
@@ -4015,7 +4131,7 @@ function frame(){
     if(REC&&cur!==REC.c&&!MT.busy&&!MT.run){REC.cancel=true;if(REC.stop)REC.stop();}
     if(cur.video&&dirty)vidDecode();
     const L=nodeStates(mtReal());L[L.length-1]=mtFx(L[L.length-1]);
-    const nl=L.length,mv=cur.mask?cur.mask.v|0:0,nw=!cur.nfit||cur.nfit.length!==nl,src=!!cur.vNew||(nl>1&&cur.nMV!==mv);
+    const nl=L.length,mv=(cur.mask?cur.mask.v|0:0)+(cur.zv|0)*65536,nw=!cur.nfit||cur.nfit.length!==nl,src=!!cur.vNew||(nl>1&&cur.nMV!==mv);
     let S;
     const hq=REC&&REC.hq,fit=hq?nw||!!REC.fit:dirty||nw; // export image par image : le verrou d'exposition reste celui de l'aperçu (vidéo seule), ou se mesure sur la première image de chaque clip (montage, comme à la lecture)
     if(dirty||nw||src){S=chainRun(cur,cur.pv,L,fit,src||nw);dirty=false;cur.fullDirty=true;if(hq)REC.fit=false;}
@@ -4036,7 +4152,7 @@ function frame(){
     MT.fr=r.f||[r.x,r.y,Math.round(r.dw),Math.round(r.dh)];
     if(XR){const G=MT.on?mtCur():null,q=mtFmt()||(G&&G.kb)?mtPlace(cur.W,cur.H,XR.w,XR.h,G):null,z=Math.min(XR.w/cur.W,XR.h/cur.H),dw=q?q.dw:cur.W*z,dh=q?q.dh:cur.H*z,x=q?q.x:Math.round((XR.w-dw)/2),y=q?q.y:Math.round((XR.h-dh)/2); // export : même image, à la taille du fichier, sans les repères d'écran
       draw(set,S,XR.rt,null,Object.assign({uA:[1/dw,1/dh],uB:[-x/dw,-y/dh],uLockG:cur.lockG,uGrainRes:Math.max(dw,dh),uDither:1,uBg:[0,0,0]},cur.video?{uSeed:11+fclk(cur)%4096}:null));}
-    ttPaint(MT.fr);hud(r);
+    ttPaint(MT.fr);zmPaint(r);hud(r);
   }catch(e){console.error(e);if(REC&&REC.hq)REC.err=e;else toast(e.message||String(e));}
 }
 function hud(r){
@@ -4077,7 +4193,8 @@ function bindView(){
   $('#brC').onclick=()=>{if(!cur||!brush.mod)return;const m=maskOf(cur),q=MCH[brush.mod],a=q[0]?m.B:m.A;snapStroke(m,q[0],q[1]);for(let k=q[1];k<a.length;k+=4)a[k]=0;upMask(m,q[0]);dirty=true;invalidate();keepMask();};
   canvas.addEventListener('pointerdown',e=>{if(brush.mod&&cur){const m=maskOf(cur),q=MCH[brush.mod];snapStroke(m,q[0],q[1]);bdrag={last:null};canvas.setPointerCapture(e.pointerId);paintAt(e);return;}
     if(pickWB&&cur){const b=canvas.getBoundingClientRect(),k=dpr(),r=viewRect();pickWB=false;wbPick(((e.clientX-b.left)*k-r.x)/r.dw,((e.clientY-b.top)*k-r.y)/r.dh);updateViewUI();return;}
-    if(pickZone&&cur){const b=canvas.getBoundingClientRect(),k=dpr(),r=viewRect();pickZone=false;
+    if(pickZone&&cur){const b=canvas.getBoundingClientRect(),k=dpr(),r=viewRect(),md=pickZone;pickZone=false;
+      if(md==='msk'){const px=((e.clientX-b.left)*k-r.x)/r.dw,py=((e.clientY-b.top)*k-r.y)/r.dh;updateViewUI();if(px<0||px>1||py<0||py>1){toast('Cliquez dans l\'image.');return;}zmEdit(m=>{m.pts=(m.pts?m.pts+';':'')+px.toFixed(4)+','+py.toFixed(4);});return;}
       Object.assign(state.zone,{x:Math.min(1,Math.max(0,((e.clientX-b.left)*k-r.x)/r.dw)),y:Math.min(1,Math.max(0,((e.clientY-b.top)*k-r.y)/r.dh)),on:true});syncUI();changed();updateViewUI();return;}
     if(!cur||view.mode!=='100')return;drag={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy};canvas.setPointerCapture(e.pointerId);viewer.style.cursor='grabbing';});
   canvas.addEventListener('pointermove',e=>{if(!drag)return;const k=dpr();view.cx=drag.cx-(e.clientX-drag.x)*k/(cur.W*view.z);view.cy=drag.cy-(e.clientY-drag.y)*k/(cur.H*view.z);invalidate();});

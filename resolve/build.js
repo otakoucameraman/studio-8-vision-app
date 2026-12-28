@@ -216,7 +216,8 @@ static inline std::string s8_src(const char* const* a,size_t n){std::string s;fo
   const FAM={R:'Rouge',O:'Orange / peau',Y:'Jaune',G:'Vert',C:'Cyan',B:'Bleu / ciel',M:'Magenta'},ctl=[],grp=[];
   const clean=s=>String(s).replace(/\|/g,'/').replace(/\\/g,'').replace(/"/g,"'");
   const add=(m,k,l,kind,def,min,max,dig,scale,opts)=>ctl.push({n:(m==='col'&&/^[hsl][ROYGCBM]$/.test(k)?'u_colf_':'u_'+m+'_')+k,l:clean(l),kind,def,min,max,dig,scale,opts:(opts||[]).map(clean).join('|')});
-  for(const M of MODS){const d=DEF[M.id],i0=ctl.length;
+  for(const M of MODS){if(M.id==='msk')continue; // le masque IA (zone d'un nœud) n'existe que dans l'application
+    const d=DEF[M.id],i0=ctl.length;
     if(M.id==='vid'){add('vid','cam',"Caméra / profil d'enregistrement",1,2,0,0,0,1,CAMS.map(c=>c[0]));add('vid','out','Sortie',1,0,0,0,0,1,['Rec.709 gamma 2.4','Rec.709 gamma 2.2','sRGB','ACEScct','DaVinci Wide Gamut / Intermediate','Linéaire Rec.709']);}
     else add(M.id,'on','Actif',2,d.on?1:0,0,1,0,1);
     if(M.id==='zone'){add('zone','x','Position horizontale',0,d.x*100,0,100,1,100);add('zone','y','Position verticale (0 = haut)',0,d.y*100,0,100,1,100);}
