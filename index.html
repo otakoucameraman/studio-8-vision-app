@@ -317,6 +317,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;bor
 dialog .seg{display:flex;gap:6px}
 dialog .seg button{flex:1 1 0}
 dialog p{margin:0;color:var(--tx2);font-size:12px}
+#dAlb .lb{font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:6px}#dAlb input[type=text],#dAlb input[type=url],#dAlb input[type=password],#dAlb textarea,#dAlb select{width:100%;box-sizing:border-box}#dAlb textarea{resize:vertical;font:inherit}#dAlb .seg{flex-wrap:wrap}#dAlb .seg button.on{background:var(--acc);border-color:var(--acc);color:#141414;font-weight:600}#dAlb summary{cursor:pointer;font-size:12px;color:var(--tx2)}#alMsg:empty{display:none}#alMsg{font-size:13px;color:var(--tx)}#alMsg.warn{color:#ffb86b}#alOpen{color:var(--acc);font-size:13px}.alrow{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.alrow .t{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alrow button{padding:4px 8px;font-size:12px}
 .hd2{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 #dPre{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 #dPre .lb{font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:6px}
@@ -330,7 +331,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
 #dlg .seg button{flex:1 1 120px}
 #dlg .lb{font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:5px}
 #dlg input[type=text],#dlg select{background:var(--bg);color:var(--tx);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font:inherit;min-width:0}
-#dlg .rw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dlg .rw,#dAlb .rw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #dlg .rw input[type=text]{flex:1 1 140px}
 
 @media (min-width:700px) and (min-height:500px){
@@ -440,6 +441,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   <div id="tools"><div class="grp">
     <button id="bOpen" class="pri">Ouvrir…</button>
     <button id="bExport" disabled>Exporter…</button>
+    <button id="bAlbum" title="Met des photos en ligne dans un album et donne le lien à envoyer au client">Album client…</button>
     <button id="bShow" hidden title="Montre où le dernier export a été enregistré">📂 Voir l'export</button>
     <button id="bBack" class="pri" hidden title="Enregistre la photo réglée à la place du fichier reçu : Capture One ou Photoshop la reprennent aussitôt.">↩ Renvoyer</button>
     <button id="bUndo" title="Annuler (Cmd/Ctrl + Z)" disabled>↶<span class="tx"> Annuler</span></button>
@@ -563,6 +565,28 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
   </div>
   <div class="acts"><button id="bClose">Fermer</button><button id="bBatch" title="Applique le look affiché à des fichiers sans les ajouter à la bibliothèque">Traiter d'autres fichiers…</button><button id="bLut" title="Fichier .cube pour une caméra (Nikon ZR…) ou un logiciel de montage : le look affiché, depuis le profil choisi dans « Source vidéo », vers le Rec.709">LUT pour la caméra (.cube)</button><button id="bDo" class="pri">Exporter</button></div>
 </dialog>
+<dialog id="dAlb">
+  <h3>Album client</h3>
+  <div class="dbody">
+    <div><div class="lb">Photos réglées dans Look</div><div class="seg" id="alWhat"><button data-v="cur">Affichée</button><button data-v="sel">Cochées (<span>0</span>)</button><button data-v="all">Toutes (<span>0</span>)</button><button data-v="none">Aucune</button></div></div>
+    <div><div class="lb">Photos déjà prêtes sur cet appareil</div><div class="rw"><button id="alEx">＋ Ajouter des photos…</button><span id="alExN">aucune</span><button id="alExX" hidden>Vider</button></div><p>Elles partent telles quelles, sans réglage de Look.</p></div>
+    <div><div class="lb">Nom du client (titre de l'album)</div><input type="text" id="alClient" maxlength="120" autocomplete="off"></div>
+    <div><div class="lb">Date ou occasion (facultatif)</div><input type="text" id="alDate" maxlength="60" placeholder="ex. Séance du 28 décembre"></div>
+    <div><div class="lb">Petit mot pour le client (facultatif)</div><textarea id="alText" maxlength="600" rows="2"></textarea></div>
+    <div><div class="lb">Téléchargement possible pendant</div><select id="alDays"><option value="30">30 jours</option><option value="90">90 jours</option><option value="365">1 an</option><option value="0">Sans limite</option></select></div>
+    <details id="alSrv"><summary id="alSrvS">Serveur d'albums</summary><div style="display:grid;gap:8px;margin-top:8px">
+      <div><div class="lb">Nom du studio (affiché au client)</div><input type="text" id="alStudio" maxlength="120"></div>
+      <div><div class="lb">Adresse du serveur</div><input type="url" id="alUrl" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><div class="lb">Clé</div><input type="password" id="alKey" autocomplete="off"></div>
+      <div class="rw"><button id="alTest">Tester</button></div>
+      <p>Les mêmes que dans l'application du studio sur l'ordinateur : Réglages → Sélection en ligne. Ils restent sur cet appareil.</p></div></details>
+    <p id="alMsg"></p>
+    <div id="alRes" hidden><div class="lb">Lien de l'album</div><input type="text" id="alLink" readonly onfocus="this.select()"><div class="rw" style="margin-top:8px"><button id="alShare" class="pri">Envoyer le lien…</button><a id="alOpen" target="_blank" rel="noopener">Voir l'album</a></div></div>
+    <div class="lb" id="alHistT" hidden>Albums envoyés depuis cet appareil</div><div id="alHist"></div>
+  </div>
+  <div class="acts"><button id="alClose">Fermer</button><button id="alGo" class="pri">Envoyer l'album</button></div>
+  <input type="file" id="fAlb" accept="image/*" multiple hidden>
+</dialog>
 <dialog id="dPre">
   <h3>Mes presets</h3>
   <div class="dbody">
@@ -614,7 +638,7 @@ dialog p{margin:0;color:var(--tx2);font-size:12px}
       <tr><td>, (virgule) · . (point)</td><td>Insérer à la tête de lecture · ajouter à la fin du montage</td></tr><tr><td>Échap</td><td>Fermer la fenêtre Source</td></tr></table></div>
     <p>Souris : glissez dans la règle graduée pour vous déplacer, tirez les bords d'un clip ou d'un calque pour régler sa durée, glissez-le pour le déplacer (il se cale tout seul sur les autres clips ; maintenez Alt pour un placement libre). Molette avec Cmd/Ctrl : zoom. Clic droit : toutes les actions.</p>
   </div>
-  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 54 (28 décembre 2026)</p>
+  <p id="ver" style="margin:10px 16px 0;font-size:11.5px;color:var(--tx3)">Studio 8 — version 55 (28 décembre 2026)</p>
   <div class="acts"><button id="keysClose" class="pri">Fermer</button></div>
 </dialog>
 <div id="ghost"></div>
@@ -3842,6 +3866,81 @@ function zmUI(box){const wrap=el('div','zmk'),chips={};
   if(!ZM.hook){ZM.hook=true;$('#panel').addEventListener('pointerdown',e=>{if(ZM.show&&!e.target.closest('.zmk')&&e.target.closest('input,select,canvas.cwheel,.c button')){ZM.show=false;syncUI();dirty=true;invalidate();}},true);} // dès qu'on règle autre chose, le rouge s'efface pour laisser voir le résultat
   syncers.push(()=>{const s=new Set(zmKs(state.msk)),np=zmPts(state.msk).length;for(const k in chips)chips[k].classList.toggle('on',s.has(k));bx.hidden=!np;bo.textContent=np?'＋ Ajouter un objet ('+np+' sélectionné'+(np>1?'s':'')+')':'＋ Cliquer un objet dans l\'image';
     bs.textContent=ZM.show?'👁 Cacher la zone':'👁 Voir la zone en rouge';bs.classList.toggle('on',ZM.show);bs.disabled=bn.disabled=!zmOn(state.msk);msg.textContent=ZM.msg;msg.classList.toggle('warn',ZM.warn);});}
+/* ---------- Album client : livrer des photos en album, depuis le téléphone ----------
+   Même serveur d'albums que l'application de tri du studio (Sixtine Studio 8) : le client reçoit un lien, regarde et télécharge.
+   L'adresse du serveur et sa clé sont saisies une fois et restent sur cet appareil. Les photos de Look partent avec leur réglage,
+   en pleine taille ; les photos « déjà prêtes » ajoutées depuis le téléphone partent telles quelles. */
+const AL={what:'sel',extra:[],on:false};
+const alGet=k=>{try{return localStorage.getItem('s8v.'+k)||'';}catch(e){return '';}},alPut=(k,v)=>{try{v?localStorage.setItem('s8v.'+k,v):localStorage.removeItem('s8v.'+k);}catch(e){}};
+const alList=()=>{try{const L=JSON.parse(alGet('albums')||'[]');return Array.isArray(L)?L.filter(a=>a&&/^[A-Za-z0-9]{10,40}$/.test(a.id||'')):[];}catch(e){return [];}};
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function alCrc(u){let c=~0;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (~c)>>>0;}
+function alBase(){const u=alGet('albUrl').trim().replace(/\/+$/,'');if(!/^https:\/\/[^\s/]+$/.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u))throw new Error('Indiquez l\'adresse du serveur d\'albums (elle commence par https://), dans « Serveur d\'albums » plus bas.');
+  if(!alGet('albKey').trim())throw new Error('Indiquez la clé du serveur d\'albums, dans « Serveur d\'albums » plus bas.');return u;}
+async function alApi(path,opt){const base=alBase();let r;
+  try{r=await fetch(base+'/api/admin/'+path,Object.assign({},opt,{headers:Object.assign({authorization:'Bearer '+alGet('albKey').trim()},opt&&opt.headers)}));}
+  catch(e){throw new Error(navigator.onLine===false?'Pas de connexion Internet.':'Le serveur d\'albums ne répond pas à cet appareil. Vérifiez l\'adresse ; si elle est bonne, le serveur n\'a pas encore reçu sa mise à jour « envoi depuis le téléphone ».');}
+  if(r.status===401)throw new Error('Clé refusée par le serveur d\'albums : vérifiez-la dans « Serveur d\'albums ».');
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(r.status===413?'Photo trop lourde pour le serveur d\'albums.':'Serveur d\'albums : '+String(j&&j.error||'erreur '+r.status).slice(0,200));return j||{};}
+const alNewId=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(16));return Array.from(b,x=>A[x%A.length]).join('');};
+const alStem=n=>{const s=String(n||'').replace(/\.[^.]*$/,'').replace(/[\/\\\u0000-\u001f]/g,'_').trim().slice(0,150);return s||'photo';};
+const alCanvas=(bm,k,q)=>new Promise((ok,ko)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);
+  c.toBlob(b=>{const w=c.width,h=c.height;c.width=c.height=1;b?ok({blob:b,w,h}):ko(new Error('image impossible à préparer'));},'image/jpeg',q);});
+/* une photo du téléphone, telle quelle : un JPEG part octet pour octet, un autre format est d'abord converti en JPEG */
+async function alAsJpeg(f){const h=new Uint8Array(await f.slice(0,3).arrayBuffer());if(h[0]===0xff&&h[1]===0xd8&&h[2]===0xff)return f;
+  let bm;try{bm=await createImageBitmap(f);}catch(e){throw new Error('ce format n\'est pas lisible ici (envoyez un JPEG)');}try{return (await alCanvas(bm,1,.95)).blob;}finally{bm.close&&bm.close();}}
+function alPicked(){if(AL.what==='none')return [];if(AL.what==='cur')return catI>=0&&cat[catI]&&!isVid(cat[catI])?[cat[catI]]:[];return cat.filter(c=>!isVid(c)&&(AL.what==='all'||c.sel));}
+function alMsg(t,bad){const e=$('#alMsg');e.textContent=t||'';e.classList.toggle('warn',!!bad);}
+function alUI(){const d=$('#dAlb');if(!d.open)return;const n={cur:catI>=0&&cat[catI]&&!isVid(cat[catI])?1:0,sel:cat.filter(c=>c.sel&&!isVid(c)).length,all:cat.filter(c=>!isVid(c)).length};
+  if(AL.what!=='none'&&!n[AL.what])AL.what=n.sel?'sel':n.cur?'cur':n.all?'all':'none';
+  d.querySelectorAll('#alWhat button').forEach(b=>{const v=b.dataset.v;b.classList.toggle('on',v===AL.what);b.disabled=v!=='none'&&!n[v];const s=b.querySelector('span');if(s)s.textContent=n[v];});
+  $('#alExN').textContent=AL.extra.length?AL.extra.length+' photo'+(AL.extra.length>1?'s':'')+' ajoutée'+(AL.extra.length>1?'s':''):'aucune';$('#alExX').hidden=!AL.extra.length;
+  const tot=alPicked().length+AL.extra.length;$('#alGo').textContent=tot?'Envoyer l\'album ('+tot+' photo'+(tot>1?'s':'')+')':'Envoyer l\'album';$('#alGo').disabled=!tot||AL.on;
+  const set=!!(alGet('albUrl')&&alGet('albKey'));$('#alSrvS').textContent=set?'Serveur d\'albums : réglé ✓':'Serveur d\'albums : à régler (une seule fois)';if(!set)$('#alSrv').open=true;
+  const box=$('#alHist');box.textContent='';const L=alList();$('#alHistT').hidden=!L.length;
+  for(const a of L.slice(0,30)){const row=el('div','alrow'),t=el('div','t'),b1=el('button'),b2=el('button');t.textContent=(a.client||'Album')+' · '+a.n+' photo'+(a.n>1?'s':'')+' · '+new Date(a.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    b1.textContent='Partager';b1.onclick=()=>alShare(a);b2.textContent='Supprimer';b2.onclick=()=>alDel(a);row.append(t,b1,b2);box.append(row);}}
+async function alShare(a){const text='Vos photos sont prêtes'+(a.client?', '+a.client:'')+' :';
+  if(navigator.share){try{await navigator.share({title:'Album photo',text,url:a.url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(a.url);toast('Lien de l\'album copié : collez-le dans WhatsApp ou un message.',true);}catch(e){prompt('Lien de l\'album à copier :',a.url);}}
+async function alDel(a){if(!await ask({title:'Supprimer cet album en ligne ?',text:'L\'album « '+(a.client||'')+' » ne s\'ouvrira plus chez le client, et ses photos seront effacées du serveur. Les photos de votre téléphone ne sont pas touchées.',ok:'Supprimer l\'album',cancel:'Annuler'}))return;
+  try{await alApi('g/'+a.id,{method:'DELETE'});alPut('albums',JSON.stringify(alList().filter(x=>x.id!==a.id)));toast('Album supprimé en ligne.',true);}catch(e){toast(e.message||String(e));}alUI();}
+async function alSend(){if(AL.on||REC||XL)return;const client=$('#alClient').value.trim();if(!client){alMsg('Écrivez le nom du client : c\'est le titre de l\'album.',true);$('#alClient').focus();return;}
+  saveCur();const items=alPicked(),extra=AL.extra.slice(),total=items.length+extra.length;if(!total){alMsg('Choisissez au moins une photo.',true);return;}
+  const days=+$('#alDays').value|0,studio=$('#alStudio').value.trim();alPut('albStudio',studio);
+  AL.on=true;XL=true;lockUI();alMsg('');$('#alRes').hidden=true;alUI();const old=expFmt,st0=clone(state);let sent=0;
+  try{busy('Connexion au serveur d\'albums…',0);const ping=await alApi('ping');if(!(ping.album>=3))throw new Error('Le serveur d\'albums est trop ancien pour les albums de livraison.');
+    const us=await alApi('usage'),room=Math.min(+us.free||1e10,1e10)*.97;let used=+us.used||0;
+    let dr=null;try{dr=JSON.parse(alGet('albDraft')||'null');}catch(e){}const id=dr&&dr.client===client&&/^[A-Za-z0-9]{10,40}$/.test(dr.id||'')?dr.id:alNewId();alPut('albDraft',JSON.stringify({id,client})); // un envoi coupé reprend au même album
+    const have=(await alApi('g/'+id+'/have')).files||{},names=new Set(),photos=[],errs=[];
+    for(let i=0;i<total;i++){const it=i<items.length?items[i]:null,f0=it?null:extra[i-items.length],nm=(it||f0).name,label='Album : photo '+(i+1)+' / '+total;let img=null,had=!!(it&&it.file);
+      try{busy(label+' — préparation',i/total);await tick();let full;
+        if(it){const f=await fileOf(it);img=attach(await decodeFile(f,prog(label+' — ouverture')));if(!it.mask){const r=await dbTx('files','readonly',s=>s.get('m'+it.id)).catch(()=>null);if(r&&r.A)it.mask={w:r.w,h:r.h,A:r.A,B:r.B};}
+          if(it.mask){img.mask={w:it.mask.w,h:it.mask.h,A:it.mask.A,B:it.mask.B};maskOf(img);}
+          expFmt='jpeg';full=await renderFull(img,it===cat[catI]?st0:it.state?sanitize(it.state):st0,1,'jpeg',.95,p=>busy(label+' — rendu',(i+p*.5)/total));}
+        else full=await alAsJpeg(f0);
+        const u=new Uint8Array(await full.arrayBuffer()),size=u.length,crc=alCrc(u);let bm;try{bm=await createImageBitmap(full);}catch(e){throw new Error('photo illisible');}
+        let web;try{web=await alCanvas(bm,Math.min(1,2200/Math.max(bm.width,bm.height)),.84);}finally{bm.close&&bm.close();}
+        const stem=alStem(nm);let name=stem+'.jpg';for(let k=2;names.has(name.toLowerCase());k++)name=stem+'-'+k+'.jpg';names.add(name.toLowerCase());
+        const h=have[name];if(!(h&&h.size===size&&h.crc===crc)){if(used+size>room)throw new Error('espace en ligne plein : supprimez d\'anciens albums');
+          const put=async(kind,body,x)=>{for(let k=0;;k++){try{await alApi('g/'+id+'/'+kind+'/'+encodeURIComponent(name),{method:'PUT',headers:Object.assign({'content-type':'image/jpeg'},x),body});return;}catch(e){if(k)throw e;}}};
+          busy(label+' — envoi',(i+.6)/total);await put('img',web.blob);await put('full',new Blob([u],{type:'image/jpeg'}),{'x-crc':String(crc)});used+=size;}
+        photos.push({n:name,w:web.w,h:web.h,s:size,c:crc});sent++;
+      }catch(e){console.error(e);errs.push('« '+nm+' » : '+(e.message||e));if(/espace en ligne plein|Clé refusée|Pas de connexion/.test(String(e.message)))break;}
+      finally{expFmt=old;if(img)release(img);if(it&&!had&&it.path&&DESK&&it!==cat[catI]){it.file=null;it.fmem=false;}}}
+    if(errs.length)throw new Error(sent+' photo'+(sent>1?'s':'')+' sur '+total+' envoyée'+(sent>1?'s':'')+'. '+errs[0]+'. Appuyez de nouveau sur « Envoyer » : seules les photos manquantes repartiront.');
+    busy('Album : mise en page…',1);const DAY=864e5,until=days>0?(Math.floor(Date.now()/DAY)+days+1)*DAY-1:0;
+    await alApi('g/'+id+'/manifest',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'album',title:client,client,date:$('#alDate').value.trim(),studio,message:$('#alText').value.trim(),thanks:'',theme:'',photos,until,days,locked:false,signed:false,due:0,wave:'',phone:''})});
+    const a={id,client,n:photos.length,t:Date.now(),url:alBase()+'/a/'+id};alPut('albums',JSON.stringify([a].concat(alList().filter(x=>x.id!==id)).slice(0,60)));alPut('albDraft','');AL.extra=[];
+    $('#alLink').value=a.url;$('#alRes').hidden=false;$('#alSrv').open=false;setTimeout(()=>$('#alRes').scrollIntoView({block:'center'}),60);$('#alShare').onclick=()=>alShare(a);$('#alOpen').href=a.url;alMsg('Album en ligne : '+photos.length+' photo'+(photos.length>1?'s':'')+'. Envoyez le lien à votre client.');toast('Album en ligne. Envoyez le lien à votre client.',true);
+  }catch(e){console.error(e);alMsg(e.message||String(e),true);setTimeout(()=>$('#alMsg').scrollIntoView({block:'center'}),60);}
+  finally{expFmt=old;busy(null);AL.on=false;XL=false;lockUI();dirty=true;invalidate();alUI();}}
+function alInit(){const d=$('#dAlb');$('#bAlbum').onclick=()=>{if(REC||XL)return;$('#alUrl').value=alGet('albUrl');$('#alKey').value=alGet('albKey');$('#alStudio').value=alGet('albStudio');$('#alRes').hidden=true;alMsg('');$('#alSrv').open=false;d.showModal();alUI();};
+  d.querySelectorAll('#alWhat button').forEach(b=>b.onclick=()=>{AL.what=b.dataset.v;alUI();});
+  $('#alEx').onclick=()=>$('#fAlb').click();$('#fAlb').onchange=e=>{for(const f of e.target.files)if(!isVid(f))AL.extra.push(f);e.target.value='';alUI();};$('#alExX').onclick=()=>{AL.extra=[];alUI();};
+  const keep=()=>{alPut('albUrl',$('#alUrl').value.trim().replace(/\/+$/,''));alPut('albKey',$('#alKey').value.trim());alUI();};$('#alUrl').onchange=$('#alKey').onchange=keep;
+  $('#alTest').onclick=async()=>{keep();try{const p=await alApi('ping');alMsg(p.album>=3?'Serveur d\'albums joint : tout est prêt.':'Serveur joint, mais trop ancien pour les albums.',!(p.album>=3));}catch(e){alMsg(e.message||String(e),true);}};
+  $('#alGo').onclick=alSend;$('#alClose').onclick=()=>{if(!AL.on)d.close();};d.addEventListener('cancel',e=>{if(AL.on)e.preventDefault();});}
 const pvMem=new Map();let fullT=0,openTk=0,openIt=null;const shut={dir:0,spd:1,t:0};
 function pvEncode(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d'),im=x.createImageData(p.w,p.h),d=im.data,f=p.f;
   for(let i=0,o=0;i<f.length;i+=3,o+=4){d[o]=Math.pow(Math.min(Math.max(f[i],0),1),1/2.2)*255+.5;d[o+1]=Math.pow(Math.min(Math.max(f[i+1],0),1),1/2.2)*255+.5;d[o+2]=Math.pow(Math.min(Math.max(f[i+2],0),1),1/2.2)*255+.5;d[o+3]=255;}
@@ -4620,7 +4719,7 @@ function bindIO(){
 }
 function main(){
   let ok=false;try{ok=initGL(canvas);}catch(e){console.error(e);}
-  buildUI();bindIO();
+  buildUI();bindIO();alInit();
   if(!ok){$('#drop .box').innerHTML='<h1>WebGL2 indisponible</h1><p>Cette application a besoin d\'un navigateur récent avec accélération graphique (WebGL2). Activez l\'accélération matérielle ou essayez un autre navigateur.</p>';for(const b of ['#bOpen'])$(b).disabled=true;return;}
   $('#glInfo').textContent=GLX.float?'(flottant 16 bits)':'(repli 8 bits : rendu flottant indisponible sur ce GPU)';
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(canvas._lost)return;canvas._lost=true;
