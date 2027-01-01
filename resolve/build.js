@@ -1,7 +1,9 @@
 // Fabrique « Studio 8 Vision.dctl » (plugin DaVinci Resolve) à partir des pellicules et tirages de l'application (app/index.html).
 // Usage : node resolve/build.js
 const fs=require('fs'),path=require('path');
-const html=fs.readFileSync(path.join(__dirname,'../app/index.html'),'utf8');
+// Sur Windows, Git remet des fins de ligne CRLF : les ramener à LF, sinon les remplacements sur plusieurs lignes ne trouvent plus leur bloc.
+const readLF=f=>fs.readFileSync(path.join(__dirname,f),'utf8').replace(/\r\n/g,'\n');
+const html=readLF('../app/index.html');
 const grab=n=>{const a=html.indexOf('const '+n+'=['),b=html.indexOf('\n];',a);return new Function('return '+html.slice(a+('const '+n+'=').length,b+2))();};
 const STOCKS=grab('STOCKS'),PRINTS=grab('PRINTS').filter(p=>p.id!=='none'),DIFFS=grab('DIFFS');
 const gsrc=(n,e)=>{const a=html.indexOf('const '+n+'='),b=html.indexOf(e,a);if(a<0||b<0)throw new Error('introuvable : '+n);return html.slice(a,b+e.length);};
@@ -49,7 +51,7 @@ const camCode=CAMS.map((c,i)=>{const m=to709(c[2],c[2]==='ap1'?ACESW:null);retur
 const mAP1=mul(inv(rgb2xyz(P.ap1,ACESW)),mul(adapt(D65,ACESW),rgb2xyz(P.r709,D65))),mDWG=mul(inv(rgb2xyz(P.dwg,D65)),rgb2xyz(P.r709,D65));
 const M9=m=>m.map(F).join(',');
 
-let out=fs.readFileSync(path.join(__dirname,'template.dctl'),'utf8');
+let out=readLF('template.dctl');
 const LK={vig:'Lvig',shape:'Lshape',ca:'Lca',dist:'Ldist',edge:'Ledge',sph:'Lsph',veil:'Lveil',coatT:'LcoatT',coatG:'LcoatG',swirl:'Lswirl',streak:'Lstreak',ghost:'Lghost',fringe:'Lfringe',cornerT:'LcornerT',micro:'Lmicro'};
 const lensCode=LENSES.map((l,i)=>{let c=`if(p_Lens==${i+1}){`; // pas de « else » : une longue chaîne dépasse la limite d'imbrication du compilateur Windowsfor(const k in l.v){if(LK[k])c+=`${LK[k]}=${F(l.v[k])};`;}
   if(l.v.streakCol){const q=STREAKC[l.v.streakCol]||STREAKC.bleu;c+=`Sr=${F(q[0])};Sg=${F(q[1])};Sb=${F(q[2])};`;}return c+'}';}).join('\n  ');
@@ -125,6 +127,7 @@ console.log('OK : ofx/s8core.h,',params.length,'réglages');
   const kbody=out.replace(/^DEFINE_UI_PARAMS\((.*)\)\s*$/gm,'').replace('#define S8XARG\n#define S8XPASS\n#define S8CAM(v,cam) s8_base(s8_cam(v,cam) S8XPASS)\n','#define S8CAM(v,cam) (v)\n').replace(/ S8XARG\)/g,',S8GP P)').replace(/ S8XPASS/g,',P').replace(/__DEVICE__ /g,'S8FN ').replace(/__TEXTURE__ p_TexB\)/,'S8TEX p_TexB, S8GP P)')
     .replace(/__TEXTURE__/g,'S8TEX').replace(/TIMELINE_FRAME_INDEX/g,'P.frame');
   if(!/S8GP P\)/.test(kbody))throw new Error('signature de transform introuvable');
+  if(/S8XARG|S8XPASS|^#define,/m.test(kbody))throw new Error('noyau GPU invalide : bloc S8XARG non remplacé');
   const fields=params.map(p=>(p.kind?'int ':'float ')+p.name+';').join('')+'int frame;int W;int H;int srs;int drs;';
   const common=`typedef struct{${fields}}S8GP;
 ${params.map(p=>`#define ${p.name} P.${p.name}`).join('\n')}
